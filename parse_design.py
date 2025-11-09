@@ -1,0 +1,128 @@
+import json
+import os #used for path manipulation (correctly locating the design files)
+
+class Cell: #represents a cell in the design
+    def __init__(self, name, cell_type, connections=None):
+        self.name = name
+        self.cell_type = cell_type
+        self.connections = connections if connections is not None else {}
+
+    def __repr__(self):
+        return f"Cell(name='{self.name}', type='{self.cell_type}')"
+
+class Net: #represents a net (a wire) in the design
+    def __init__(self, id):
+        self.id = id
+        self.driver = None  # (cell_name, output_port_name) for a cell's output, OR ('top_level', input_port_name) for a top-level input port
+        self.loads = []     # List of (cell_name, input_port_name) for a cell's inputs, OR ('top_level', output_port_name) for a top-level output port
+
+    def __repr__(self):
+        return f"Net(id={self.id}, driver={self.driver}, loads={self.loads})"
+
+class LogicalDb:
+    def __init__(self):
+        self.cells = {}  # {cell_name: Cell_object}
+        self.nets = {}   # {net_id: Net_object}
+        self.ports = {}  # {port_name: list of net_ids}
+
+    def add_cell(self, cell):
+        self.cells[cell.name] = cell
+
+    def add_net(self, net):
+        self.nets[net.id] = net
+
+    def add_port(self, name, net_ids):
+        self.ports[name] = net_ids
+
+def parse_design(design_file_path):
+    with open(design_file_path, 'r') as f:
+        data = json.load(f) #load the design file
+
+    logical_db = LogicalDb()
+    netlist_graph = {} # Adjacency list representation: {net_id: [(cell_name, port_name)]}
+
+    top_module = data['modules']['sasic_top']
+
+    # Parse ports
+    for port_name, port_info in top_module['ports'].items(): #iterate over the ports of the top module
+        logical_db.add_port(port_name, port_info['bits']) #add the port to the logical database
+
+    # Parse cells and build initial netlist_graph
+    for cell_name, cell_info in top_module['cells'].items():
+        cell_type = cell_info['type'] #get the type of the cell (like AND2, OR3 for example)
+        connections = cell_info['connections'] #get the connections of the cell
+        port_directions = cell_info['port_directions'] # Get port directions
+
+        cell = Cell(name=cell_name, cell_type=cell_type, connections=connections) #create a new cell object
+        logical_db.add_cell(cell) #add the cell to the logical database
+
+        for port_name, net_ids in connections.items(): #iterate over the connections of the cell
+            for net_id in net_ids: #iterate over the net_ids of the connections
+                if net_id not in netlist_graph: #if the net_id is not in the netlist_graph, add it
+                    netlist_graph[net_id] = [] #add the net_id to the netlist_graph
+                netlist_graph[net_id].append((cell_name, port_name)) #add the cell_name and port_name to the netlist_graph
+
+                if net_id not in logical_db.nets:
+                    logical_db.add_net(Net(net_id)) #add the net to the logical database
+
+                # Determine if port is driver or load
+                direction = port_directions.get(port_name) #get the direction of the port
+                if direction == "output":
+                    if logical_db.nets[net_id].driver is not None: #if the net_id already has a driver, print a warning
+                        print(f"Warning: Net {net_id} already has a driver: {logical_db.nets[net_id].driver}. New driver: ({cell_name}, {port_name})")
+                    logical_db.nets[net_id].driver = (cell_name, port_name) #set the driver of the net to the cell_name and port_name
+                elif direction == "input":
+                    logical_db.nets[net_id].loads.append((cell_name, port_name)) #add the cell_name and port_name to the loads of the net
+
+    # Handle top-level ports
+    for port_name, port_info in top_module['ports'].items():
+        direction = port_info['direction']
+        net_ids = port_info['bits']
+        for net_id in net_ids: #iterate over the net_ids of the ports
+            if net_id not in netlist_graph: #if the net_id is not in the netlist_graph, add it
+                netlist_graph[net_id] = [] #add the net_id to the netlist_graph
+            netlist_graph[net_id].append(('top_level', port_name)) #add the top_level and port_name to the netlist_graph
+
+            if net_id not in logical_db.nets: #if the net_id is not in the logical database, add it
+                logical_db.add_net(Net(net_id)) #add the net to the logical database
+
+            if direction == "input": # Top-level input is a driver for the net
+                if logical_db.nets[net_id].driver is not None: #if the net_id already has a driver, print a warning
+                    print(f"Warning: Net {net_id} already has a driver: {logical_db.nets[net_id].driver}. New driver: ('top_level', {port_name})")
+                logical_db.nets[net_id].driver = ('top_level', port_name)
+            elif direction == "output": # Top-level output is a load for the net
+                logical_db.nets[net_id].loads.append(('top_level', port_name))
+
+
+    return logical_db, netlist_graph
+
+#Below is the main function that parses the design and prints the results
+if __name__ == '__main__':
+    design_names = ["6502", "aes_128", "arith", "z80"]
+
+    for design_name in design_names:
+        print(f"\n=== Parsing Design: {design_name} ===")
+        design_file = os.path.join(os.path.dirname(__file__), 'designs', f'{design_name}_mapped.json')
+
+        if not os.path.exists(design_file):
+            print(f"Error: Design file not found at {design_file}")
+            continue
+
+        logical_db, netlist_graph = parse_design(design_file)
+
+        print("Logical DB Cells:") 
+        for cell_name, cell in logical_db.cells.items():
+            print(f"  {cell.name}: {cell.cell_type}")
+
+        print("\nLogical DB Nets:")
+        for net_id, net in logical_db.nets.items():
+            print(f"  Net {net.id}: Driver={net.driver}, Loads={net.loads}")
+
+        print("\nNetlist Graph (showing all nets with connections):") # Updated description
+        nets_with_connections_printed = 0
+        for net_id, connections in netlist_graph.items():
+            if connections: # Only print if there are actual connections
+                print(f"  Net {net_id}: {connections}")
+                nets_with_connections_printed += 1
+        if nets_with_connections_printed == 0:
+            print("  No connections found.")
