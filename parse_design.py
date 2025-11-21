@@ -96,6 +96,78 @@ def parse_design(design_file_path):
 
     return logical_db, netlist_graph
 
+
+def get_cell_port_to_nets(cell_name, logical_db):
+    """
+    Get a dictionary mapping port_name to list of net_ids for a given cell.
+    
+    Args:
+        cell_name: Name of the cell
+        logical_db: LogicalDb object
+    
+    Returns:
+        dict: {port_name: [net_ids]} - Maps each port to the net_ids it connects to
+    """
+    cell = logical_db.cells.get(cell_name)
+    if not cell:
+        return {}
+    
+    # cell.connections already has {port_name: [net_ids]}
+    return cell.connections.copy()
+
+
+def get_cell_output_port_to_nets(cell_name, logical_db):
+    """
+    Get a dictionary mapping OUTPUT port_name to list of net_ids for a given cell.
+    Only returns output ports (ports that drive nets).
+    
+    Args:
+        cell_name: Name of the cell
+        logical_db: LogicalDb object
+    
+    Returns:
+        dict: {port_name: [net_ids]} - Maps each OUTPUT port to the net_ids it drives
+    """
+    output_ports = {}
+    
+    # Iterate through all nets to find which ones this cell drives
+    for net_id, net in logical_db.nets.items():
+        if net.driver and net.driver[0] == cell_name:
+            port_name = net.driver[1]
+            if port_name not in output_ports:
+                output_ports[port_name] = []
+            output_ports[port_name].append(net_id)
+    
+    return output_ports
+
+
+def get_cell_input_port_to_nets(cell_name, logical_db):
+    """
+    Get a dictionary mapping INPUT port_name to list of net_ids for a given cell.
+    Only returns input ports (ports that receive nets).
+    
+    Args:
+        cell_name: Name of the cell
+        logical_db: LogicalDb object
+    
+    Returns:
+        dict: {port_name: [net_ids]} - Maps each INPUT port to the net_ids it receives
+    """
+    input_ports = {}
+    
+    # Iterate through all nets to find which ones this cell receives
+    for net_id, net in logical_db.nets.items():
+        # Check all loads (input ports) of this net
+        for load_cell_name, port_name in net.loads:
+            if load_cell_name == cell_name:
+                if port_name not in input_ports:
+                    input_ports[port_name] = []
+                input_ports[port_name].append(net_id)
+    
+    return input_ports
+    # we need to perform BFS. Where, we start with net_id of inputs, and then we start inputting the things. 
+
+
 #Below is the main function that parses the design and prints the results
 if __name__ == '__main__':
     design_names = ["6502", "aes_128", "arith", "z80"]
@@ -126,3 +198,22 @@ if __name__ == '__main__':
                 nets_with_connections_printed += 1
         if nets_with_connections_printed == 0:
             print("  No connections found.")
+        
+        # Test the new helper functions
+        print("\n=== Testing Helper Functions ===")
+        if logical_db.cells:
+            # Get first cell as example
+            first_cell_name = list(logical_db.cells.keys())[0]
+            print(f"\nExample cell: {first_cell_name}")
+            
+            # Test get_cell_port_to_nets (all ports)
+            all_ports = get_cell_port_to_nets(first_cell_name, logical_db)
+            print(f"  All ports -> nets: {all_ports}")
+            
+            # Test get_cell_output_port_to_nets (output ports only)
+            output_ports = get_cell_output_port_to_nets(first_cell_name, logical_db)
+            print(f"  Output ports -> nets: {output_ports}")
+            
+            # Test get_cell_input_port_to_nets (input ports only)
+            input_ports = get_cell_input_port_to_nets(first_cell_name, logical_db)
+            print(f"  Input ports -> nets: {input_ports}")
