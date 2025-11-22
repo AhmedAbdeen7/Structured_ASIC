@@ -1,8 +1,10 @@
 # Makefile for Phase 1: Database, Validation, & Visualization
+# Phase 2: Placement
 # ==============================================================================
 # Usage:
 #   make validate DESIGN=6502     # Validate a specific design
 #   make visualize                # Generate fabric layout plot
+#   make place DESIGN=6502         # Place a design on the fabric
 #   make all_designs              # Validate all designs + visualize
 #   make clean                    # Clean generated files
 # ==============================================================================
@@ -56,6 +58,14 @@ $(FABRIC_LAYOUT): $(FABRIC_YAML) $(FABRIC_CELLS_YAML) $(PINS_YAML) $(SRC_DIR)/vi
 	@echo "================================================================================"
 	$(PYTHON) $(SRC_DIR)/visualize.py
 
+.PHONY: place
+place: $(DESIGN_JSON)
+	@echo ""
+	@echo "================================================================================"
+	@echo "PLACING DESIGN: $(DESIGN)"
+	@echo "================================================================================"
+	$(PYTHON) $(SRC_DIR)/placer.py $(DESIGN)
+
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
 
@@ -105,6 +115,7 @@ help:
 	@echo "Available Commands:"
 	@echo "  make validate DESIGN=<name>   - Validate a design on the fabric"
 	@echo "  make visualize                - Generate fabric layout plot"
+	@echo "  make place DESIGN=<name>      - Place a design on the fabric"
 	@echo "  make all_designs              - Validate all designs + visualize"
 	@echo "  make clean                    - Remove generated files"
 	@echo "  make help                     - Show this help message"
@@ -116,6 +127,7 @@ help:
 	@echo ""
 	@echo "Examples:"
 	@echo "  make validate DESIGN=6502     # Validate 6502 design"
+	@echo "  make place DESIGN=6502        # Place 6502 design"
 	@echo "  make all_designs              # Complete Phase 1 workflow"
 	@echo ""
 	@echo "Project Structure:"

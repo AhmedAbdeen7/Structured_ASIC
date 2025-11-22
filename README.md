@@ -4,11 +4,11 @@ This project is a validation and visualization tool that checks whether digital 
 
 ## Usage
 
-The validator can be run directly with Python using commands like `python src/validator.py 6502` to check a specific design, or `python src/visualize.py` to generate a layout image of the entire ASIC fabric. For convenience, the included Makefile provides shortcuts such as `make validate DESIGN=6502` to validate one design, `make all_designs` to validate all designs and generate the visualization, and `make visualize` to produce the fabric layout only. There are also options to clean generated files or display help information.
+The validator can be run directly with Python using commands like `python src/validator.py 6502` to check a specific design, or `python src/visualize.py` to generate a layout image of the entire ASIC fabric. The placer can be run with `python src/placer.py 6502` to place a design on the fabric. For convenience, the included Makefile provides shortcuts such as `make validate DESIGN=6502` to validate one design, `make place DESIGN=6502` to place a design, `make all_designs` to validate all designs and generate the visualization, and `make visualize` to produce the fabric layout only. There are also options to clean generated files or display help information.
 
 ## Project Structure
 
-The project directory is organized into several main folders. The `src/` directory contains the Python source code, including modules for validation (`validator.py`), visualization (`visualize.py`), and parsing both design and fabric data (`parse_design.py` and `fabric_parser.py`). All generated outputs are placed in the `build/` directory, where the main result is the `fabric_layout.png` visualization. The `fabric/` folder holds the platform definition files, such as technology metadata (`fabric.yaml`), the list of 158,760 physical cells (`fabric_cells.yaml`), pin definitions (`pins.yaml`), and the timing library (`fabric.lib`). The `designs/` directory contains four example mapped netlists — 6502, AES-128, arithmetic, and Z80 — each stored as a JSON file. A Makefile at the top level automates common tasks, and this README provides usage details.
+The project directory is organized into several main folders. The `src/` directory contains the Python source code, including modules for validation (`validator.py`), placement (`placer.py`), visualization (`visualize.py`), and parsing both design and fabric data (`parse_design.py` and `fabric_parser.py`). All generated outputs are placed in the `build/` directory, where the main results include the `fabric_layout.png` visualization and placement JSON files (e.g., `build/<design>/<design>_placement.json`). The `fabric/` folder holds the platform definition files, such as technology metadata (`fabric.yaml`), the list of 158,760 physical cells (`fabric_cells.yaml`), pin definitions (`pins.yaml`), and the timing library (`fabric.lib`). The `designs/` directory contains four example mapped netlists — 6502, AES-128, arithmetic, and Z80 — each stored as a JSON file. A Makefile at the top level automates common tasks, and this README provides usage details.
 
 ## Validation Results
 
@@ -24,7 +24,16 @@ The ASIC fabric itself is based on the SkyWater 130nm technology (sky130_fd_sc_h
 
 ## Dependencies
 
-The project requires Python 3.8 or newer and depends on two main packages: PyYAML for parsing the YAML-based fabric definitions, and Pillow for generating the PNG visualization. Both can be installed with `pip install pyyaml pillow`.
+The project requires Python 3.8 or newer and depends on several packages:
+- **PyYAML** for parsing the YAML-based fabric definitions
+- **Pillow** for generating the PNG visualization
+- **NumPy** for optimized vectorized distance calculations in the placer
+- **Pandas** for efficient slot management and filtering in the placer
+
+All dependencies can be installed with:
+```bash
+pip install pyyaml pillow numpy pandas
+```
 
 ## Extending the Project
 
