@@ -191,7 +191,6 @@ def parse_fabric_cells(fabric_cells_data: Dict[str, Any],
             cell_info = get_cell_info(template_name, template_map, 
                                      cell_definitions, tile_definition,
                                      site_width_um, site_height_um)
-            
             cell_entry = {
                 'tile_name': tile_name,
                 'tile_x': float(tile_x),
@@ -207,7 +206,6 @@ def parse_fabric_cells(fabric_cells_data: Dict[str, Any],
                 'position': {'x': cell.get('x', 0), 'y': cell.get('y', 0)}
             }
             fabric_cells['cells_flat'].append(cell_entry)
-    
     return fabric_cells
 
 

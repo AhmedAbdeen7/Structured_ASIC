@@ -66,6 +66,14 @@ place: $(DESIGN_JSON)
 	@echo "================================================================================"
 	$(PYTHON) $(SRC_DIR)/placer.py $(DESIGN)
 
+.PHONY: sa
+sa: $(DESIGN_JSON)
+	@echo ""
+	@echo "================================================================================"
+	@echo "SIMULATED ANNEALING OPTIMIZATION: $(DESIGN)"
+	@echo "================================================================================"
+	$(PYTHON) $(SRC_DIR)/simulated_annealing.py $(DESIGN)
+
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
 
@@ -116,6 +124,7 @@ help:
 	@echo "  make validate DESIGN=<name>   - Validate a design on the fabric"
 	@echo "  make visualize                - Generate fabric layout plot"
 	@echo "  make place DESIGN=<name>      - Place a design on the fabric"
+	@echo "  make sa DESIGN=<name>         - Run simulated annealing optimization"
 	@echo "  make all_designs              - Validate all designs + visualize"
 	@echo "  make clean                    - Remove generated files"
 	@echo "  make help                     - Show this help message"
@@ -128,6 +137,7 @@ help:
 	@echo "Examples:"
 	@echo "  make validate DESIGN=6502     # Validate 6502 design"
 	@echo "  make place DESIGN=6502        # Place 6502 design"
+	@echo "  make sa DESIGN=6502           # Run SA optimization on 6502"
 	@echo "  make all_designs              # Complete Phase 1 workflow"
 	@echo ""
 	@echo "Project Structure:"
