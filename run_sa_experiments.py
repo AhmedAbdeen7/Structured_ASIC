@@ -180,14 +180,20 @@ def run_experiment(experiment_id: int, design_name: str,
     # Note: simulated_annealing modifies placement in place
     experiment_placement = copy.deepcopy(placement)
     
-    # Note: The current simulated_annealing function has a fixed signature
-    # We'll modify the function internally or use a wrapper
-    # For now, just call it with the basic parameters
+    # Call simulated_annealing with all parameters
     final_placement = simulated_annealing(
         experiment_placement, nets_by_cell,
-        verbose=verbose
+        verbose=verbose,
+        T_initial=T_initial,
+        T_final=T_final,
+        alpha=alpha,
+        moves_per_temp=moves_per_temp,
+        P_refine=P_refine,
+        P_explore=P_explore,
+        W_initial=W_initial,
+        beta=beta,
+        D_refine=D_refine
     )
-    sa_runtime = 0.0  # The function doesn't return runtime, we measure it ourselves
     
     end_time = time.perf_counter()
     runtime_seconds = end_time - start_time
