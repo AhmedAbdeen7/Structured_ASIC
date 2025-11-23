@@ -173,6 +173,26 @@ def load_fabric_slots_dataframe(fabric_cells_data: Dict[str, Any],
     return slots_by_type_df
 
 
+def load_fabric_slots(fabric_cells_data: Dict[str, Any], 
+                     fabric_metadata: Dict[str, Any]) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Load all fabric slots and organize them by cell type as lists of dictionaries.
+    
+    This is a compatibility wrapper around load_fabric_slots_dataframe that converts
+    DataFrames to lists for use by other scripts (e.g., simulated_annealing.py).
+    
+    Returns: {cell_type: [list of slot dicts with keys 'name', 'x', 'y', 'cell_type']}
+    """
+    slots_by_type_df = load_fabric_slots_dataframe(fabric_cells_data, fabric_metadata)
+    
+    # Convert DataFrames to lists of dictionaries
+    slots_by_type_lists = {}
+    for cell_type, df in slots_by_type_df.items():
+        slots_by_type_lists[cell_type] = df.to_dict('records')
+    
+    return slots_by_type_lists
+
+
 def load_pin_positions(pins_data: Dict[str, Any]) -> Dict[str, Tuple[float, float]]:
     """
     Extract I/O pin positions from pins.yaml.
@@ -832,6 +852,11 @@ def main():
     
     # Save placement to JSON
     save_placement(placement, placement_output, design_name)
+    
+    # Set global variable for access by other scripts (e.g., simulated_annealing.py)
+    # Format: {design_name}_map = {cell_name: {'x': x, 'y': y, ...}}
+    var_name = f"{design_name}_map"
+    setattr(sys.modules[__name__], var_name, placement)
     
     # Print summary
     total_elapsed = time.time() - total_start_time

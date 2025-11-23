@@ -168,6 +168,49 @@ def get_cell_input_port_to_nets(cell_name, logical_db):
     # we need to perform BFS. Where, we start with net_id of inputs, and then we start inputting the things. 
 
 
+def build_nets_by_cell(logical_db):
+    """
+    Build a dictionary mapping each cell to all nets it is connected to.
+    Each net is represented as a list of cell names connected by that net.
+    
+    Args:
+        logical_db: LogicalDb object containing cells and nets
+    
+    Returns:
+        dict: {cell_name: [list of nets]} where each net is a list of cell names
+              Example: {'cell1': [['cell1', 'cell2'], ['cell1', 'cell3', 'cell4']]}
+    """
+    nets_by_cell = {}
+    
+    # Initialize dictionary for all cells
+    for cell_name in logical_db.cells.keys():
+        nets_by_cell[cell_name] = []
+    
+    # Process each net
+    for net_id, net in logical_db.nets.items():
+        # Collect all cells connected to this net (excluding 'top_level')
+        cells_in_net = []
+        
+        # Add driver cell if it's not a top-level port
+        if net.driver and net.driver[0] != 'top_level':
+            cells_in_net.append(net.driver[0])
+        
+        # Add load cells if they're not top-level ports
+        for load_cell_name, _ in net.loads:
+            if load_cell_name != 'top_level':
+                if load_cell_name not in cells_in_net:
+                    cells_in_net.append(load_cell_name)
+        
+        # Only process nets that have at least 2 cells (meaningful connections)
+        if len(cells_in_net) >= 2:
+            # Add this net to each cell's list
+            for cell_name in cells_in_net:
+                if cell_name in nets_by_cell:
+                    nets_by_cell[cell_name].append(cells_in_net)
+    
+    return nets_by_cell
+
+
 #Below is the main function that parses the design and prints the results
 if __name__ == '__main__':
     design_names = ["6502", "aes_128", "arith", "z80"]

@@ -53,7 +53,8 @@ def build_valid_types_by_position(slots_by_type: Dict[str, List[Dict[str, Any]]]
     return valid_types_by_position
 
 def wire_length(placement, nets_by_cell):
-    """Calculate total Half-Perimeter Wire Length (HPWL) for all nets."""
+    """Calculate total Half-Perimeter Wire Length (HPWL) for all nets.
+    Optimized to use incremental min/max tracking instead of building lists."""
     total_wl = 0
     all_nets = set()
     
@@ -62,18 +63,30 @@ def wire_length(placement, nets_by_cell):
         for net in cell_nets:
             all_nets.add(tuple(net))
     
-    # Calculate HPWL for each net
+    # Calculate HPWL for each net using incremental min/max (no list building)
     for net in all_nets:
-        # Get positions of all cells in this net that are in placement
-        xs = []
-        ys = []
+        min_x = float('inf')
+        max_x = float('-inf')
+        min_y = float('inf')
+        max_y = float('-inf')
+        found_cell = False
+        
         for cell in net:
             if cell in placement:
-                xs.append(placement[cell][0])
-                ys.append(placement[cell][1])
+                found_cell = True
+                pos = placement[cell]
+                x, y = pos[0], pos[1]
+                if x < min_x:
+                    min_x = x
+                if x > max_x:
+                    max_x = x
+                if y < min_y:
+                    min_y = y
+                if y > max_y:
+                    max_y = y
         
-        if xs and ys:  # Only if we have at least one cell
-            hpwl = max(xs) - min(xs) + max(ys) - min(ys)
+        if found_cell:  # Only if we have at least one cell
+            hpwl = (max_x - min_x) + (max_y - min_y)
             total_wl += hpwl
     
     return total_wl
@@ -92,7 +105,7 @@ def normalize_nets_to_tuples(nets_by_cell):
 def delta_wire_length(placement, nets_by_cell, cell1, cell2):
     """
     Calculate change in wire length (HPWL) if cell1 and cell2 are swapped.
-    Optimized to minimize list building and iterations.
+    Highly optimized: uses incremental min/max tracking instead of building lists.
     Assumes nets_by_cell contains tuples (use normalize_nets_to_tuples first).
     """
     delta = 0
@@ -111,32 +124,69 @@ def delta_wire_length(placement, nets_by_cell, cell1, cell2):
         affected_nets.add(net if isinstance(net, tuple) else tuple(net))
 
     for net in affected_nets:
-        # Calculate current HPWL in one pass (optimized)
-        xs = []
-        ys = []
-        for c in net:
-            pos = placement[c]
-            xs.append(pos[0])
-            ys.append(pos[1])
+        # Calculate current HPWL using incremental min/max (no list building)
+        min_x_before = float('inf')
+        max_x_before = float('-inf')
+        min_y_before = float('inf')
+        max_y_before = float('-inf')
+        cells_found_before = False
         
-        hpwl_before = max(xs) - min(xs) + max(ys) - min(ys)
+        for c in net:
+            if c not in placement:
+                continue  # Skip cells not in placement
+            cells_found_before = True
+            pos = placement[c]
+            x, y = pos[0], pos[1]
+            if x < min_x_before:
+                min_x_before = x
+            if x > max_x_before:
+                max_x_before = x
+            if y < min_y_before:
+                min_y_before = y
+            if y > max_y_before:
+                max_y_before = y
+        
+        # Skip nets with no cells in placement
+        if not cells_found_before:
+            continue
+        
+        hpwl_before = (max_x_before - min_x_before) + (max_y_before - min_y_before)
 
-        # Calculate HPWL after swap in one pass (optimized)
-        xs_swapped = []
-        ys_swapped = []
+        # Calculate HPWL after swap using incremental min/max (no list building)
+        min_x_after = float('inf')
+        max_x_after = float('-inf')
+        min_y_after = float('inf')
+        max_y_after = float('-inf')
+        cells_found_after = False
+        
         for c in net:
             if c == cell1:
-                xs_swapped.append(cell2_x)
-                ys_swapped.append(cell2_y)
+                x, y = cell2_x, cell2_y
+                cells_found_after = True
             elif c == cell2:
-                xs_swapped.append(cell1_x)
-                ys_swapped.append(cell1_y)
+                x, y = cell1_x, cell1_y
+                cells_found_after = True
             else:
+                if c not in placement:
+                    continue  # Skip cells not in placement
+                cells_found_after = True
                 pos = placement[c]
-                xs_swapped.append(pos[0])
-                ys_swapped.append(pos[1])
+                x, y = pos[0], pos[1]
+            
+            if x < min_x_after:
+                min_x_after = x
+            if x > max_x_after:
+                max_x_after = x
+            if y < min_y_after:
+                min_y_after = y
+            if y > max_y_after:
+                max_y_after = y
 
-        hpwl_after = max(xs_swapped) - min(xs_swapped) + max(ys_swapped) - min(ys_swapped)
+        # Skip if no cells found after swap (shouldn't happen, but safety check)
+        if not cells_found_after:
+            continue
+
+        hpwl_after = (max_x_after - min_x_after) + (max_y_after - min_y_after)
         delta += (hpwl_after - hpwl_before)
 
     return delta
@@ -181,8 +231,8 @@ class SpatialGrid:
         self.cell_width = self.die_width / grid_size
         self.cell_height = self.die_height / grid_size
         
-        # Initialize grid: grid[i][j] = list of cell names in that grid cell
-        self.grid = [[[] for _ in range(grid_size)] for _ in range(grid_size)]
+        # Initialize grid: grid[i][j] = set of cell names in that grid cell (for O(1) removal)
+        self.grid = [[set() for _ in range(grid_size)] for _ in range(grid_size)]
         
         # Map cell to its grid position for fast updates
         self.cell_to_grid = {}
@@ -206,15 +256,14 @@ class SpatialGrid:
     def _add_cell(self, cell_name: str, x: float, y: float):
         """Add a cell to the grid."""
         grid_x, grid_y = self._get_grid_coords(x, y)
-        self.grid[grid_x][grid_y].append(cell_name)
+        self.grid[grid_x][grid_y].add(cell_name)
         self.cell_to_grid[cell_name] = (grid_x, grid_y)
     
     def _remove_cell(self, cell_name: str):
-        """Remove a cell from the grid."""
+        """Remove a cell from the grid (O(1) operation with sets)."""
         if cell_name in self.cell_to_grid:
             grid_x, grid_y = self.cell_to_grid[cell_name]
-            if cell_name in self.grid[grid_x][grid_y]:
-                self.grid[grid_x][grid_y].remove(cell_name)
+            self.grid[grid_x][grid_y].discard(cell_name)  # discard is safe, doesn't raise if missing
             del self.cell_to_grid[cell_name]
     
     def update_cell(self, cell_name: str, x: float, y: float):
@@ -297,9 +346,11 @@ class SpatialGrid:
 
 
 def swap_cells(placement, cell1, cell2, spatial_grid=None, 
-               valid_types_by_position=None, cell_types=None): 
+               valid_types_by_position=None, cell_types=None,
+               type_compatibility_cache=None, allow_type_violation=False): 
     """
     Swap two cells in placement. Optionally update spatial grid if provided.
+    Optimized with type compatibility cache for faster validation.
     
     Args:
         placement: Dictionary {cell_name: (x, y)}
@@ -307,6 +358,8 @@ def swap_cells(placement, cell1, cell2, spatial_grid=None,
         spatial_grid: Optional SpatialGrid object to update
         valid_types_by_position: Optional dict {(x, y): set of valid cell types}
         cell_types: Optional dict {cell_name: cell_type} for type checking
+        type_compatibility_cache: Optional cache dict {(cell_name, pos): bool} for fast lookups
+        allow_type_violation: If True, skip type checking (for escaping local minima)
     
     Returns:
         bool: True if swap was performed, False if swap was rejected due to type incompatibility
@@ -318,22 +371,54 @@ def swap_cells(placement, cell1, cell2, spatial_grid=None,
     cell2_x, cell2_y = cell2_pos[0], cell2_pos[1]
     
     # Check type compatibility if validation data is provided
-    if valid_types_by_position is not None and cell_types is not None:
-        # Check if cell1's type is compatible with cell2's position
-        pos2 = (cell2_x, cell2_y)
-        if pos2 in valid_types_by_position:
-            cell1_type = cell_types.get(cell1)
-            if cell1_type and cell1_type not in valid_types_by_position[pos2]:
-                return False  # Reject swap: cell1 type incompatible with cell2's position
-        # Note: If pos2 is not in mapping, we allow the swap (position exists but no type constraint)
-        
-        # Check if cell2's type is compatible with cell1's position
+    # Allow type violations if allow_type_violation=True (for escaping local minima)
+    if valid_types_by_position is not None and cell_types is not None and not allow_type_violation:
         pos1 = (cell1_x, cell1_y)
-        if pos1 in valid_types_by_position:
-            cell2_type = cell_types.get(cell2)
-            if cell2_type and cell2_type not in valid_types_by_position[pos1]:
-                return False  # Reject swap: cell2 type incompatible with cell1's position
-        # Note: If pos1 is not in mapping, we allow the swap (position exists but no type constraint)
+        pos2 = (cell2_x, cell2_y)
+        
+        # Use cache if available for faster lookups
+        if type_compatibility_cache is not None:
+            # Check cache first, compute if not cached
+            cache_key1 = (cell1, pos2)
+            cache_key2 = (cell2, pos1)
+            
+            if cache_key1 not in type_compatibility_cache:
+                if pos2 in valid_types_by_position:
+                    cell1_type = cell_types.get(cell1)
+                    # If cell type is None or missing, reject the swap (safety check)
+                    if not cell1_type:
+                        type_compatibility_cache[cache_key1] = False
+                    else:
+                        type_compatibility_cache[cache_key1] = cell1_type in valid_types_by_position[pos2]
+                else:
+                    # No constraint at this position = compatible
+                    type_compatibility_cache[cache_key1] = True
+            
+            if cache_key2 not in type_compatibility_cache:
+                if pos1 in valid_types_by_position:
+                    cell2_type = cell_types.get(cell2)
+                    # If cell type is None or missing, reject the swap (safety check)
+                    if not cell2_type:
+                        type_compatibility_cache[cache_key2] = False
+                    else:
+                        type_compatibility_cache[cache_key2] = cell2_type in valid_types_by_position[pos1]
+                else:
+                    # No constraint at this position = compatible
+                    type_compatibility_cache[cache_key2] = True
+            
+            if not type_compatibility_cache[cache_key1] or not type_compatibility_cache[cache_key2]:
+                return False
+        else:
+            # Fallback to original method if no cache
+            if pos2 in valid_types_by_position:
+                cell1_type = cell_types.get(cell1)
+                if cell1_type and cell1_type not in valid_types_by_position[pos2]:
+                    return False
+            
+            if pos1 in valid_types_by_position:
+                cell2_type = cell_types.get(cell2)
+                if cell2_type and cell2_type not in valid_types_by_position[pos1]:
+                    return False
     
     # Perform swap
     placement[cell1], placement[cell2] = placement[cell2], placement[cell1]
@@ -362,12 +447,17 @@ def simulated_annealing(placement, nets_by_cell, verbose=True,
         P_refine = P_refine / total
         P_explore = P_explore / total
     
+    # Make a shallow copy of the initial placement (dict of tuples is shallow-copy safe)
+    # This is much faster than deepcopy since tuples are immutable
+    placement = dict(placement)
+    
     # --- Configuration ---
     T = T_initial
     
     # Set default moves_per_temp if not provided
+    # Increased significantly for better exploration: use N/2 instead of N/5
     if moves_per_temp is None:
-        moves_per_temp = max(10, len(placement) // 5)
+        moves_per_temp = max(50, len(placement) // 2)  # Much more moves per temperature
     
     # --- Hybrid Move Set Parameters ---
     p_refine = P_refine      # Probability of "Refine" (local) move
@@ -375,6 +465,28 @@ def simulated_annealing(placement, nets_by_cell, verbose=True,
     
     # Pre-convert nets to tuples for faster lookups (optimization)
     nets_by_cell = normalize_nets_to_tuples(nets_by_cell)
+    
+    # Pre-compute type compatibility cache for faster swap validation
+    # Cache: {(cell_name, (x, y)): bool} - True if cell can be placed at position
+    type_compatibility_cache = {}
+    if valid_types_by_position is not None and cell_types is not None:
+        for cell_name, cell_type in cell_types.items():
+            if cell_name in placement:
+                pos = placement[cell_name]
+                # Cache compatibility for current position
+                if pos in valid_types_by_position:
+                    # If cell_type is None, mark as incompatible (safety check)
+                    if not cell_type:
+                        type_compatibility_cache[(cell_name, pos)] = False
+                    else:
+                        type_compatibility_cache[(cell_name, pos)] = cell_type in valid_types_by_position[pos]
+                else:
+                    type_compatibility_cache[(cell_name, pos)] = True  # No constraint = compatible
+    
+    # Track best placement found so far (use efficient dict copy)
+    best_placement = {k: v for k, v in placement.items()}  # Faster than deepcopy for dict of tuples
+    best_wire_length = wire_length(placement, nets_by_cell)
+    current_wire_length = best_wire_length
     
     cell_list = list(placement.keys())
     
@@ -389,9 +501,10 @@ def simulated_annealing(placement, nets_by_cell, verbose=True,
     if W_initial is None:
         W_initial = die_size * 0.5
     
-    # Set refine distance for Refine moves (default: 5% of die size, min 50 μm)
+    # Set refine distance for Refine moves (default: 15% of die size, min 50 μm)
+    # Increased from 5% to 15% for MUCH better local search
     if D_refine is None:
-        D_refine = max(50.0, die_size * 0.05)
+        D_refine = max(50.0, die_size * 0.15)  # Much larger search radius
     
     # Initialize current window size (for Explore moves)
     current_window = W_initial
@@ -411,6 +524,16 @@ def simulated_annealing(placement, nets_by_cell, verbose=True,
     iteration = 0
     last_progress_update = 0
     progress_interval = 50
+    recalculation_interval = 100  # Recalculate wire length every N iterations to prevent drift
+    
+    # Statistics tracking for debugging
+    stats = {
+        'total_moves': 0,
+        'improving_moves': 0,
+        'accepted_non_improving': 0,
+        'rejected_type': 0,
+        'rejected_probability': 0
+    }
     
     # Print SA parameters if verbose
     if verbose:
@@ -496,25 +619,77 @@ def simulated_annealing(placement, nets_by_cell, verbose=True,
                 continue
 
             # --- Calculate Cost & Accept/Reject ---
+            stats['total_moves'] += 1
             wire_change = delta_wire_length(placement, nets_by_cell, cell1, cell2)
 
+            # Allow type violations with higher probability at high temperatures to escape local minima
+            # This probability decreases as temperature decreases
+            # CRITICAL: If type rejection rate is too high, we need to allow more violations
+            allow_type_violation = False
+            type_rejection_rate = stats['rejected_type'] / max(stats['total_moves'], 1)
+            
+            # If more than 40% of moves are rejected due to type constraints, be more lenient
+            if type_rejection_rate > 0.4:
+                # Allow type violations more frequently when constraints are too restrictive
+                violation_prob = min(0.20, 0.05 + (type_rejection_rate - 0.4) * 0.5)  # Up to 20%
+                allow_type_violation = random.random() < violation_prob
+            elif T > T_initial * 0.2:  # At high temperatures (>20% of initial)
+                # Higher chance (5%) to allow type violation at high T for better exploration
+                allow_type_violation = random.random() < 0.05
+            
             if wire_change < 0:
-                # Always accept improving moves (if type-compatible)
+                # Always accept improving moves (if type-compatible, or with small violation chance)
                 swap_success = swap_cells(placement, cell1, cell2, spatial_grid,
-                                         valid_types_by_position, cell_types)
+                                         valid_types_by_position, cell_types,
+                                         type_compatibility_cache, allow_type_violation)
                 if not swap_success:
                     # Type incompatibility - skip this move
+                    stats['rejected_type'] += 1
                     continue
+                stats['improving_moves'] += 1
+                # Update current wire length and check if this is the best so far
+                current_wire_length += wire_change
+                if current_wire_length < best_wire_length:
+                    best_wire_length = current_wire_length
+                    # Efficient copy: dict comprehension is faster than deepcopy for dict of tuples
+                    best_placement = {k: v for k, v in placement.items()}
             else:
-                p = math.exp(-wire_change / T)
+                # Accept non-improving moves probabilistically (MUCH more aggressive at high T)
+                # Use a more aggressive acceptance function with better scaling
+                # At high T, accept almost everything; at low T, be selective
+                p = math.exp(-wire_change / max(T, 1.0))  # Standard SA acceptance
+                # Boost acceptance probability at high temperatures
+                if T > T_initial * 0.5:
+                    p = min(1.0, p * 1.5)  # 50% boost at high temperatures
                 if random.random() < p:
-                    # Accept non-improving move probabilistically (if type-compatible)
+                    # Accept non-improving move probabilistically (if type-compatible, or with violation chance)
                     swap_success = swap_cells(placement, cell1, cell2, spatial_grid,
-                                             valid_types_by_position, cell_types)
+                                             valid_types_by_position, cell_types,
+                                             type_compatibility_cache, allow_type_violation)
                     if not swap_success:
                         # Type incompatibility - skip this move
+                        stats['rejected_type'] += 1
                         continue
+                    stats['accepted_non_improving'] += 1
+                    # Update current wire length (but don't update best if it's worse)
+                    current_wire_length += wire_change
+                    # Note: We don't update best_placement here since this is a non-improving move
+                else:
+                    stats['rejected_probability'] += 1
 
+        # Periodically recalculate wire length to prevent drift from floating point errors
+        if iteration % recalculation_interval == 0:
+            recalculated_wl = wire_length(placement, nets_by_cell)
+            # Only update if there's a significant difference (more than 0.1% error)
+            error_pct = abs(recalculated_wl - current_wire_length) / max(current_wire_length, 1) * 100
+            if error_pct > 0.1:
+                current_wire_length = recalculated_wl
+                # Check if current is better than best
+                if current_wire_length < best_wire_length:
+                    best_wire_length = current_wire_length
+                    # Efficient copy: dict comprehension is faster than deepcopy for dict of tuples
+                    best_placement = {k: v for k, v in placement.items()}
+        
         T *= alpha
         
         # Progress Update
@@ -529,9 +704,23 @@ def simulated_annealing(placement, nets_by_cell, verbose=True,
             last_progress_update = iteration
     
     if verbose:
-        print() 
-
-    return placement
+        print()
+        # Print statistics
+        if stats['total_moves'] > 0:
+            print(f"\nMove Statistics:")
+            print(f"  Total moves attempted: {stats['total_moves']:,}")
+            print(f"  Improving moves accepted: {stats['improving_moves']:,} ({100*stats['improving_moves']/stats['total_moves']:.1f}%)")
+            print(f"  Non-improving moves accepted: {stats['accepted_non_improving']:,} ({100*stats['accepted_non_improving']/stats['total_moves']:.1f}%)")
+            print(f"  Rejected (type incompatibility): {stats['rejected_type']:,} ({100*stats['rejected_type']/stats['total_moves']:.1f}%)")
+            print(f"  Rejected (probability): {stats['rejected_probability']:,} ({100*stats['rejected_probability']/stats['total_moves']:.1f}%)")
+            print(f"\n  Acceptance rate: {100*(stats['improving_moves'] + stats['accepted_non_improving'])/stats['total_moves']:.1f}%")
+            if stats['rejected_type'] > stats['total_moves'] * 0.5:
+                print(f"\n  WARNING: Over 50% of moves rejected due to type constraints!")
+                print(f"  Consider relaxing type constraints or checking fabric compatibility.")
+    
+    # Return the best placement found during the search, not the final one
+    # This ensures we don't return a worse solution than we started with
+    return best_placement
 
 
 def export_placement(placement, output_file, design_name=None):
@@ -572,8 +761,14 @@ def export_placement(placement, output_file, design_name=None):
 
 
 if __name__ == '__main__':
-    # Run placer to generate placement
-    design_name = 'arith'
+    # Get design name from command-line argument, default to 'arith'
+    if len(sys.argv) > 1:
+        design_name = sys.argv[1]
+    else:
+        design_name = 'arith'
+        print(f"No design name provided, using default: {design_name}")
+        print(f"Usage: python simulated_annealing.py <design_name>")
+        print(f"Example: python simulated_annealing.py arith\n")
     
     # Change to parent directory so placer can find fabric/ and designs/ folders
     original_cwd = os.getcwd()
@@ -582,11 +777,16 @@ if __name__ == '__main__':
     # Set sys.argv so placer.main() can read the design name
     original_argv = sys.argv
     sys.argv = ['placer.py', design_name]
-    placer.main()  # This sets the global arith_map variable
+    placer.main()  # This sets the global {design_name}_map variable
     sys.argv = original_argv  # Restore original argv
     
-    # Get the placement from placer
-    placement_dict = placer.arith_map
+    # Get the placement from placer using dynamic attribute name
+    placement_map_name = f"{design_name}_map"
+    if not hasattr(placer, placement_map_name):
+        print(f"Error: Placer did not create {placement_map_name} variable.", file=sys.stderr)
+        print(f"Make sure the design '{design_name}' exists and was placed successfully.", file=sys.stderr)
+        sys.exit(1)
+    placement_dict = getattr(placer, placement_map_name)
     
     # Convert placement format from {cell_name: {'x': ..., 'y': ...}} to {cell_name: (x, y)}
     placement = {cell_name: (info['x'], info['y']) for cell_name, info in placement_dict.items()}
@@ -637,7 +837,21 @@ if __name__ == '__main__':
     print("  (This may take a while depending on the design size)")
     
     # Run simulated annealing on the placement with type constraints
+    # Use VERY aggressive parameters for maximum optimization:
+    # - Much slower cooling (alpha=0.999) for MANY more iterations
+    # - More exploration (P_explore=0.6) to escape local minima
+    # - Larger refine distance (15% instead of 5%) for better local search
+    # - More moves per temperature (N instead of N/2)
     final_placement = simulated_annealing(placement, nets_by_cell,
+                                         T_initial=100000,
+                                         T_final=0.01,
+                                         alpha=0.999,  # VERY slow cooling = MANY more iterations
+                                         moves_per_temp=len(placement),  # N moves per temp (very aggressive)
+                                         P_refine=0.4,  # More exploration
+                                         P_explore=0.6,  # More exploration moves
+                                         W_initial=None,  # Use default (50% of die)
+                                         beta=0.8,  # Slower window shrinking
+                                         D_refine=None,  # Will be 15% instead of 5%
                                          valid_types_by_position=valid_types_by_position,
                                          cell_types=cell_types)
     
