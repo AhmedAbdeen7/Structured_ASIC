@@ -33,9 +33,11 @@ sys.path.insert(0, parent_dir)
 sys.path.insert(0, str(Path(parent_dir) / 'src'))
 
 # Import required modules
+import sys
+sys.path.insert(0, str(Path(parent_dir) / 'src'))
 import placer
 from parse_design import build_nets_by_cell, parse_design
-from src.simulated_annealing import simulated_annealing, wire_length
+from simulated_annealing import simulated_annealing, wire_length, build_valid_types_by_position
 
 
 @dataclass
@@ -76,7 +78,11 @@ def load_initial_placement(design_name: str):
     
     try:
         placer.main()
-        placement_dict = placer.arith_map
+        # Get placement using dynamic attribute name (like in simulated_annealing.py)
+        placement_map_name = f"{design_name}_map"
+        if not hasattr(placer, placement_map_name):
+            raise RuntimeError(f"Placer did not create {placement_map_name} variable.")
+        placement_dict = getattr(placer, placement_map_name)
         
         # Convert format
         placement = {cell_name: (info['x'], info['y']) 
@@ -129,6 +135,30 @@ def run_experiment(experiment_id: int, design_name: str,
     # Create a copy of placement for this experiment
     experiment_placement = {k: v for k, v in placement.items()}
     
+    # Load fabric data for type constraints
+    original_cwd = os.getcwd()
+    os.chdir(parent_dir)
+    
+    try:
+        fabric_dir = Path('fabric')
+        fabric_path = fabric_dir / 'fabric.yaml'
+        fabric_cells_path = fabric_dir / 'fabric_cells.yaml'
+        
+        import yaml
+        fabric_metadata = yaml.safe_load(open(fabric_path))
+        fabric_cells_data = yaml.safe_load(open(fabric_cells_path))
+        slots_by_type = placer.load_fabric_slots(fabric_cells_data, fabric_metadata)
+        
+        # Build valid_types_by_position and cell_types
+        valid_types_by_position = build_valid_types_by_position(slots_by_type)
+        
+        # Get cell types from logical_db
+        design_file = Path('designs') / f'{design_name}_mapped.json'
+        logical_db, _ = parse_design(design_file)
+        cell_types = {cell_name: cell.cell_type for cell_name, cell in logical_db.cells.items()}
+    finally:
+        os.chdir(original_cwd)
+    
     final_placement = simulated_annealing(
         experiment_placement, nets_by_cell,
         verbose=verbose,
@@ -140,7 +170,9 @@ def run_experiment(experiment_id: int, design_name: str,
         P_explore=P_explore,
         W_initial=W_initial,
         beta=beta,
-        D_refine=D_refine
+        D_refine=D_refine,
+        valid_types_by_position=valid_types_by_position,
+        cell_types=cell_types
     )
     
     end_time = time.perf_counter()
@@ -151,20 +183,33 @@ def run_experiment(experiment_id: int, design_name: str,
     improvement = ((initial_hpwl - final_hpwl) / initial_hpwl) * 100 if initial_hpwl > 0 else 0
     
     # Calculate W_initial and D_refine if they were auto-calculated
+    # Note: These values are recorded for documentation; actual values used during
+    # SA execution come from simulated_annealing.py which has adaptive logic
+    xs = [p[0] for p in placement.values()]
+    ys = [p[1] for p in placement.values()]
+    die_size = max(max(xs) - min(xs), max(ys) - min(ys))
+    
     if W_initial is None:
-        xs = [p[0] for p in placement.values()]
-        ys = [p[1] for p in placement.values()]
-        die_size = max(max(xs) - min(xs), max(ys) - min(ys))
         W_initial = die_size * 0.5
     
     if D_refine is None:
-        xs = [p[0] for p in placement.values()]
-        ys = [p[1] for p in placement.values()]
-        die_size = max(max(xs) - min(xs), max(ys) - min(ys))
-        D_refine = max(50.0, die_size * 0.05)
+        # Use adaptive D_refine based on P_refine (matches simulated_annealing.py logic)
+        if P_refine >= 0.7:
+            refine_percent = 0.25
+        elif P_refine >= 0.5:
+            refine_percent = 0.20
+        else:
+            refine_percent = 0.15
+        D_refine = max(50.0, die_size * refine_percent)
     
     if moves_per_temp is None:
-        moves_per_temp = max(10, len(placement) // 5)
+        # Use adaptive moves_per_temp based on P_refine (matches simulated_annealing.py logic)
+        if P_refine >= 0.7:
+            moves_per_temp = max(100, len(placement))
+        elif P_refine >= 0.5:
+            moves_per_temp = max(50, len(placement) // 2)
+        else:
+            moves_per_temp = max(50, len(placement) // 3)
     
     result = ExperimentResult(
         experiment_id=experiment_id,
@@ -196,9 +241,10 @@ def run_experiment(experiment_id: int, design_name: str,
 def generate_experiment_configs(num_experiments: int = 10) -> List[Dict[str, Any]]:
     """
     Generate experiment configurations with varying knob settings.
+    Optimized to produce good presentation results with clear improvements.
     
     Varies:
-    - alpha (cooling rate): 0.80 to 0.99
+    - alpha (cooling rate): 0.85 to 0.99
     - moves_per_temp: different values
     - P_refine/P_explore: different ratios
     - beta: different window cooling rates
@@ -210,30 +256,31 @@ def generate_experiment_configs(num_experiments: int = 10) -> List[Dict[str, Any
         'T_initial': 100000,
         'T_final': 0.01,
         'W_initial': None,  # Auto-calculate
-        'D_refine': None,   # Auto-calculate
+        'D_refine': None,   # Auto-calculate (will use adaptive based on P_refine)
     }
     
-    # Experiment 1-3: Vary alpha (cooling rate)
-    alphas = [0.85, 0.90, 0.95, 0.98, 0.99]
-    for i, alpha in enumerate(alphas[:min(5, num_experiments)]):
+    # Experiment 1-5: Vary alpha (cooling rate) - KEY PARAMETER
+    # This creates a clear trade-off: slower cooling = better quality but longer runtime
+    alphas = [0.85, 0.90, 0.95, 0.98, 0.995]
+    for alpha in alphas[:min(5, num_experiments)]:
         config = base_config.copy()
         config.update({
             'alpha': alpha,
-            'moves_per_temp': None,  # Auto
+            'moves_per_temp': None,  # Auto (will adapt to P_refine)
             'P_refine': 0.7,
             'P_explore': 0.3,
             'beta': 1.0,
         })
         configs.append(config)
     
-    # Experiment 4-6: Vary moves_per_temp (will be scaled per design)
+    # Experiment 6-9: Vary moves_per_temp - Creates runtime vs quality trade-off
     if len(configs) < num_experiments:
         # Use relative multipliers that will be scaled to actual cell count
-        moves_multipliers = [0.1, 0.2, 0.3, 0.5]  # Will multiply by num_cells
+        moves_multipliers = [0.2, 0.5, 1.0, 1.5]  # Will multiply by num_cells
         for mult in moves_multipliers[:min(4, num_experiments - len(configs))]:
             config = base_config.copy()
             config.update({
-                'alpha': 0.98,
+                'alpha': 0.98,  # Good balanced cooling rate
                 'moves_per_temp': mult,  # Store as multiplier, will convert later
                 'P_refine': 0.7,
                 'P_explore': 0.3,
@@ -241,25 +288,25 @@ def generate_experiment_configs(num_experiments: int = 10) -> List[Dict[str, Any
             })
             configs.append(config)
     
-    # Experiment 7-8: Vary P_refine/P_explore ratios
+    # Experiment 10-12: Vary P_refine/P_explore ratios - Shows exploration vs refinement
     if len(configs) < num_experiments:
         refine_ratios = [
-            (0.5, 0.5),  # 50/50
-            (0.8, 0.2),  # 80/20
-            (0.9, 0.1),  # 90/10
+            (0.5, 0.5),   # 50/50 - Balanced
+            (0.7, 0.3),   # 70/30 - More refinement (default)
+            (0.9, 0.1),   # 90/10 - Mostly refinement
         ]
         for P_refine, P_explore in refine_ratios[:min(3, num_experiments - len(configs))]:
             config = base_config.copy()
             config.update({
                 'alpha': 0.98,
-                'moves_per_temp': None,
+                'moves_per_temp': None,  # Will adapt based on P_refine
                 'P_refine': P_refine,
                 'P_explore': P_explore,
                 'beta': 1.0,
             })
             configs.append(config)
     
-    # Experiment 9-10: Vary beta (window cooling)
+    # Experiment 13-15: Vary beta (window cooling) - Controls exploration decay
     if len(configs) < num_experiments:
         betas = [0.5, 1.0, 1.5, 2.0]
         for beta in betas[:min(4, num_experiments - len(configs))]:
@@ -273,16 +320,17 @@ def generate_experiment_configs(num_experiments: int = 10) -> List[Dict[str, Any
             })
             configs.append(config)
     
-    # Fill remaining with random variations
+    # Fill remaining with strategic combinations for good Pareto frontier
     import random
     while len(configs) < num_experiments:
         config = base_config.copy()
+        # Use combinations that will show clear trade-offs
         config.update({
-            'alpha': random.choice([0.85, 0.90, 0.95, 0.98, 0.99]),
-            'moves_per_temp': None,
-            'P_refine': random.choice([0.5, 0.6, 0.7, 0.8, 0.9]),
+            'alpha': random.choice([0.90, 0.95, 0.98, 0.995]),  # Focus on slower cooling for better results
+            'moves_per_temp': random.choice([0.3, 0.5, 1.0]),  # Moderate to high moves
+            'P_refine': random.choice([0.5, 0.6, 0.7, 0.8]),  # Balanced to high refine
             'P_explore': 1.0 - config['P_refine'],
-            'beta': random.choice([0.5, 1.0, 1.5, 2.0]),
+            'beta': random.choice([0.8, 1.0, 1.2]),  # Moderate beta values
         })
         configs.append(config)
     

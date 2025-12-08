@@ -66,6 +66,17 @@ place: $(DESIGN_JSON)
 	@echo "================================================================================"
 	$(PYTHON) $(SRC_DIR)/placer.py $(DESIGN)
 
+.PHONY: eco
+eco: $(BUILD_DIR)/$(DESIGN)/$(DESIGN)_placement.json
+	@echo ""
+	@echo "================================================================================"
+	@echo "GENERATING ECO: CTS & Power-Down Tie-Off for $(DESIGN)"
+	@echo "================================================================================"
+	$(PYTHON) $(SRC_DIR)/eco_generator.py $(DESIGN)
+	@echo ""
+	@echo "Generating CTS visualization..."
+	$(PYTHON) $(SRC_DIR)/visualize.py cts $(DESIGN)
+
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
 
@@ -116,6 +127,7 @@ help:
 	@echo "  make validate DESIGN=<name>   - Validate a design on the fabric"
 	@echo "  make visualize                - Generate fabric layout plot"
 	@echo "  make place DESIGN=<name>      - Place a design on the fabric"
+	@echo "  make eco DESIGN=<name>       - Generate CTS and ECO netlist"
 	@echo "  make all_designs              - Validate all designs + visualize"
 	@echo "  make clean                    - Remove generated files"
 	@echo "  make help                     - Show this help message"
@@ -128,6 +140,7 @@ help:
 	@echo "Examples:"
 	@echo "  make validate DESIGN=6502     # Validate 6502 design"
 	@echo "  make place DESIGN=6502        # Place 6502 design"
+	@echo "  make eco DESIGN=6502          # Generate CTS and ECO for 6502"
 	@echo "  make all_designs              # Complete Phase 1 workflow"
 	@echo ""
 	@echo "Project Structure:"

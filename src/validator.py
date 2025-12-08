@@ -14,6 +14,10 @@ from collections import Counter
 from typing import Dict, List, Any, Tuple
 import yaml
 
+# Setup paths to import from parent directory
+parent_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, parent_dir)
+
 # Import existing parsers
 from parse_design import parse_design, LogicalDb
 
