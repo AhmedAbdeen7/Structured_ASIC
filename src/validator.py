@@ -130,10 +130,30 @@ def count_design_cells(logical_db: LogicalDb) -> Dict[str, int]:
 
 
 def validate_design_on_fabric(fabric_available: Dict[str, int],
-                               design_required: Dict[str, int]) -> Tuple[bool, List[str]]:
+                               design_required: Dict[str, int],
+                               logical_db: LogicalDb = None) -> Tuple[bool, List[str]]:
     """Check if we have enough cells on the fabric for this design"""
     is_valid = True
     errors = []
+    
+    # Check for invalid cell types (cell types in design that don't exist in fabric)
+    if logical_db:
+        invalid_cell_types = []
+        for cell_name, cell in logical_db.cells.items():
+            cell_type = cell.cell_type
+            if cell_type and cell_type not in fabric_available:
+                invalid_cell_types.append((cell_name, cell_type))
+        
+        if invalid_cell_types:
+            is_valid = False
+            # Group by cell type for cleaner error messages
+            invalid_by_type = Counter(cell_type for _, cell_type in invalid_cell_types)
+            for invalid_type, count in invalid_by_type.items():
+                short_name = invalid_type.replace('sky130_fd_sc_hd__', '')
+                errors.append(
+                    f"Invalid cell type in design: {short_name} ({invalid_type}) - "
+                    f"used by {count} cell(s) but not available in fabric"
+                )
     
     # Check each cell type the design needs
     for cell_type, required_count in design_required.items():
@@ -142,8 +162,9 @@ def validate_design_on_fabric(fabric_available: Dict[str, int],
         if required_count > available_count:
             is_valid = False
             shortage = required_count - available_count
+            short_name = cell_type.replace('sky130_fd_sc_hd__', '')
             errors.append(
-                f"Not enough {cell_type}: need {required_count}, only have {available_count} "
+                f"Not enough {short_name}: need {required_count}, only have {available_count} "
                 f"(short by {shortage})"
             )
     
@@ -341,8 +362,8 @@ def main():
     
     print("\nStep 4: Checking if it fits...")
     
-    # Do the validation
-    is_valid, errors = validate_design_on_fabric(fabric_available, design_required)
+    # Do the validation (pass logical_db to check for invalid cell types)
+    is_valid, errors = validate_design_on_fabric(fabric_available, design_required, logical_db)
     
     # Show the utilization report
     print_utilization_report(fabric_available, design_required, design_name)

@@ -35,7 +35,7 @@ from parse_design import parse_design, build_nets_by_cell
 
 def load_placement_from_map(map_file: Path) -> dict:
     """
-    Load placement data from a .map JSON file.
+    Load placement data from a .map file (JSON or plain text format).
     
     Args:
         map_file: Path to .map file
@@ -46,16 +46,97 @@ def load_placement_from_map(map_file: Path) -> dict:
     if not map_file.exists():
         raise FileNotFoundError(f"Placement file not found: {map_file}")
     
+    # Check if it's plain text format (logical -> physical)
     with open(map_file, 'r') as f:
-        data = json.load(f)
+        first_line = f.readline().strip()
+        f.seek(0)  # Reset to beginning
     
-    # Extract placement dictionary
+    # Try plain text format first
+    if first_line.startswith('#') or '->' in first_line:
+        return load_placement_map_text(map_file)
+    
+    # Try JSON format
+    try:
+        with open(map_file, 'r') as f:
+            data = json.load(f)
+        
+        # Extract placement dictionary
+        placement = {}
+        if 'placement' in data:
+            placement = data['placement']
+        else:
+            # If the file is just the placement dict itself
+            placement = data
+        
+        return placement
+    except json.JSONDecodeError:
+        # Not JSON, try plain text
+        return load_placement_map_text(map_file)
+
+
+def load_placement_map_text(map_file: Path) -> dict:
+    """
+    Load placement from plain text .map file format: logical_instance_name -> physical_slot_name
+    
+    This function needs to reconstruct placement info from slot names by looking up
+    slot coordinates from fabric data.
+    """
+    import yaml
+    
     placement = {}
-    if 'placement' in data:
-        placement = data['placement']
-    else:
-        # If the file is just the placement dict itself
-        placement = data
+    
+    # Load fabric data to get slot positions
+    fabric_dir = Path('fabric')
+    fabric_cells_path = fabric_dir / 'fabric_cells.yaml'
+    
+    slot_positions = {}
+    if fabric_cells_path.exists():
+        try:
+            with open(fabric_cells_path, 'r') as f:
+                fabric_cells_data = yaml.safe_load(f)
+            
+            if 'fabric_cells_by_tile' in fabric_cells_data:
+                data = fabric_cells_data['fabric_cells_by_tile']
+            else:
+                data = fabric_cells_data
+            
+            tiles = data.get('tiles', {})
+            for tile_name, tile_data in tiles.items():
+                cells = tile_data.get('cells', [])
+                for cell in cells:
+                    cell_name = cell.get('name', '')
+                    x = cell.get('x', 0.0)
+                    y = cell.get('y', 0.0)
+                    slot_positions[cell_name] = (x, y)
+        except Exception as e:
+            print(f"Warning: Could not load fabric slot positions: {e}")
+    
+    # Read .map file
+    with open(map_file, 'r') as f:
+        for line in f:
+            line = line.strip()
+            # Skip comments and empty lines
+            if not line or line.startswith('#'):
+                continue
+            
+            # Parse: logical_name -> physical_slot_name
+            if '->' in line:
+                parts = line.split('->', 1)
+                if len(parts) == 2:
+                    logical_name = parts[0].strip()
+                    physical_slot = parts[1].strip()
+                    
+                    # Get position from fabric data if available
+                    x, y = slot_positions.get(physical_slot, (0.0, 0.0))
+                    
+                    placement[logical_name] = {
+                        'slot_name': physical_slot,
+                        'x': x,
+                        'y': y,
+                        'cell_type': None  # Will be filled if needed
+                    }
+    
+    return placement
     
     print(f"Loaded {len(placement)} placed cells from {map_file}")
     return placement

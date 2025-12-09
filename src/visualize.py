@@ -685,4 +685,4 @@ if __name__ == '__main__':
         output_path = Path('build') / design_name / f'{design_name}_cts_tree.png'
         visualize_cts_tree(design_name, output_path)
     else:
-    main()
+        main()

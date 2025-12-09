@@ -47,15 +47,32 @@ def load_yaml(file_path: Path) -> Dict[str, Any]:
 
 
 def load_placement(placement_file: Path) -> Dict[str, Dict[str, Any]]:
-    """Load placement from JSON file"""
+    """Load placement from JSON file or plain text .map file"""
     if not placement_file.exists():
         print(f"Error: Placement file not found: {placement_file}", file=sys.stderr)
         sys.exit(1)
     
-    with open(placement_file, 'r') as f:
-        data = json.load(f)
+    # Check if it's a plain text .map file (format: logical -> physical)
+    if placement_file.suffix == '.map':
+        # Try to read as plain text first
+        try:
+            with open(placement_file, 'r') as f:
+                first_line = f.readline().strip()
+                if first_line.startswith('#') or '->' in first_line:
+                    # Plain text .map format
+                    return load_placement_map_text(placement_file)
+        except:
+            pass
     
-    # Handle different placement file formats
+    # Try JSON format
+    try:
+        with open(placement_file, 'r') as f:
+            data = json.load(f)
+    except json.JSONDecodeError:
+        # Not JSON, try plain text
+        return load_placement_map_text(placement_file)
+    
+    # Handle different JSON placement file formats
     if 'placement' in data:
         # Format from placer.py: {placement: {...}}
         placement = data['placement']
@@ -93,6 +110,68 @@ def load_placement(placement_file: Path) -> Dict[str, Dict[str, Any]]:
             print(f"Warning: Unknown placement format for {cell_name}: {place_info}")
     
     return converted_placement
+
+
+def load_placement_map_text(map_file: Path) -> Dict[str, Dict[str, Any]]:
+    """
+    Load placement from plain text .map file format: logical_instance_name -> physical_slot_name
+    
+    This function needs to reconstruct placement info from slot names by looking up
+    slot coordinates from fabric data. For now, it loads from JSON if available,
+    otherwise returns minimal placement info.
+    """
+    placement = {}
+    
+    # Load fabric data to get slot positions
+    fabric_dir = Path('fabric')
+    fabric_cells_path = fabric_dir / 'fabric_cells.yaml'
+    
+    slot_positions = {}
+    if fabric_cells_path.exists():
+        try:
+            fabric_cells_data = load_yaml(fabric_cells_path)
+            if 'fabric_cells_by_tile' in fabric_cells_data:
+                data = fabric_cells_data['fabric_cells_by_tile']
+            else:
+                data = fabric_cells_data
+            
+            tiles = data.get('tiles', {})
+            for tile_name, tile_data in tiles.items():
+                cells = tile_data.get('cells', [])
+                for cell in cells:
+                    cell_name = cell.get('name', '')
+                    x = cell.get('x', 0.0)
+                    y = cell.get('y', 0.0)
+                    slot_positions[cell_name] = (x, y)
+        except Exception as e:
+            print(f"Warning: Could not load fabric slot positions: {e}")
+    
+    # Read .map file
+    with open(map_file, 'r') as f:
+        for line in f:
+            line = line.strip()
+            # Skip comments and empty lines
+            if not line or line.startswith('#'):
+                continue
+            
+            # Parse: logical_name -> physical_slot_name
+            if '->' in line:
+                parts = line.split('->', 1)
+                if len(parts) == 2:
+                    logical_name = parts[0].strip()
+                    physical_slot = parts[1].strip()
+                    
+                    # Get position from fabric data if available
+                    x, y = slot_positions.get(physical_slot, (0.0, 0.0))
+                    
+                    placement[logical_name] = {
+                        'slot_name': physical_slot,
+                        'x': x,
+                        'y': y,
+                        'cell_type': None  # Will be filled from logical_db
+                    }
+    
+    return placement
 
 
 def find_dff_sinks(logical_db: LogicalDb, placement: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -662,6 +741,12 @@ def save_placement_map(placement: Dict[str, Dict[str, Any]],
                 for k, v in cts_tree['buffer_assignments'].items()
             }
         output_data['cts_tree'] = tree_copy
+    
+    # Write the file (this was previously unreachable code!)
+    with open(output_file, 'w') as f:
+        json.dump(output_data, f, indent=2)
+    
+    print(f"Saved placement map: {output_file}")
 
 
 def serialize_tree_node(node):
@@ -685,11 +770,6 @@ def serialize_tree_node(node):
         result['sinks'] = node.get('sinks', [])
     
     return result
-    
-    with open(output_file, 'w') as f:
-        json.dump(output_data, f, indent=2)
-    
-    print(f"Saved placement map: {output_file}")
 
 
 def main():
@@ -788,13 +868,78 @@ def main():
         # Step 2: Find unused buffers
         print("\n=== Step 2: Finding unused buffers ===")
         available_buffers = find_unused_buffers(fabric_cells_data, fabric_metadata, placement)
-        print(f"Found {len(available_buffers)} unused buffers/inverters")
+        total_available_buffers = len(available_buffers)  # Save count before buffers are consumed
+        print(f"Found {total_available_buffers} unused buffers/inverters")
         
         # Step 3: Build H-Tree CTS
         print("\n=== Step 3: Building H-Tree clock tree ===")
         cts_tree = build_htree_cts(dff_sinks, available_buffers, clock_net_id)
         print(f"  Used {len(cts_tree['used_buffers'])} buffers for CTS")
-        print(f"  Tree levels: {max([b.get('level', 0) for b in cts_tree['buffer_assignments'].values()] + [0]) + 1}")
+        
+        # Calculate and print detailed tree metrics
+        buffer_assignments = cts_tree.get('buffer_assignments', {})
+        tree = cts_tree.get('tree')
+        
+        if tree and buffer_assignments:
+            # Calculate tree depth
+            def max_depth(node, current_depth=0):
+                if node is None:
+                    return current_depth
+                if node.get('type') == 'buffer':
+                    left_depth = max_depth(node.get('left'), current_depth + 1)
+                    right_depth = max_depth(node.get('right'), current_depth + 1)
+                    return max(left_depth, right_depth)
+                return current_depth
+            
+            depth = max_depth(tree)
+            print(f"  Tree depth: {depth} levels")
+            
+            # Calculate branching factor
+            def count_fanout(node):
+                if node is None:
+                    return []
+                if node.get('type') == 'buffer':
+                    fanouts = [2]  # Left + right
+                    fanouts.extend(count_fanout(node.get('left')))
+                    fanouts.extend(count_fanout(node.get('right')))
+                    return fanouts
+                return []
+            
+            fanouts = count_fanout(tree)
+            if fanouts:
+                avg_fanout = sum(fanouts) / len(fanouts)
+                max_fanout = max(fanouts)
+                min_fanout = min(fanouts)
+                print(f"  Branching factor - Avg: {avg_fanout:.2f}, Max: {max_fanout}, Min: {min_fanout}")
+            
+            # Count leaf buffers (buffers that directly drive DFFs)
+            def count_leaf_buffers(node):
+                if node is None:
+                    return 0
+                if node.get('type') == 'buffer':
+                    left = node.get('left')
+                    right = node.get('right')
+                    # Leaf if both children are sinks or groups
+                    is_leaf = ((left and left.get('type') in ['sink', 'group']) and
+                              (right and right.get('type') in ['sink', 'group']))
+                    count = 1 if is_leaf else 0
+                    count += count_leaf_buffers(left)
+                    count += count_leaf_buffers(right)
+                    return count
+                return 0
+            
+            leaf_count = count_leaf_buffers(tree)
+            print(f"  Leaf buffers (directly drive DFFs): {leaf_count}")
+            
+            # Find root buffer
+            if tree.get('type') == 'buffer':
+                root_buf = tree.get('buffer_slot', 'N/A')
+                root_info = buffer_assignments.get(root_buf, {})
+                root_x = root_info.get('x', 0)
+                root_y = root_info.get('y', 0)
+                print(f"  Root buffer: {root_buf} at ({root_x:.1f}, {root_y:.1f})")
+        else:
+            print(f"  Tree levels: {max([b.get('level', 0) for b in buffer_assignments.values()] + [0]) + 1}")
         
         # Update placement with CTS buffers
         for buf_slot in cts_tree['used_buffers']:
@@ -864,10 +1009,114 @@ def main():
     print("\n" + "="*80)
     print("ECO GENERATION COMPLETE")
     print("="*80)
-    print(f"  Placement map: {placement_map_file}")
-    print(f"  Final Verilog: {final_verilog_file}")
-    print(f"  CTS buffers: {len(cts_tree.get('used_buffers', []))}")
-    print(f"  Tie-off inputs: {len(unused_inputs)}")
+    
+    # Print comprehensive summary
+    print(f"\n=== Clock Tree Synthesis Results ===")
+    print(f"Design: {design_name}\n")
+    
+    dff_count = len(dff_sinks) if dff_sinks else 0
+    cts_buffers_used = len(cts_tree.get('used_buffers', []))
+    
+    print(f"DFF Coverage:")
+    print(f"  Total DFFs: {dff_count}")
+    if cts_tree.get('tree'):
+        # Count DFFs in tree
+        def count_dffs_in_tree(node):
+            if node is None:
+                return 0
+            if node.get('type') == 'sink':
+                return 1
+            elif node.get('type') == 'group':
+                return len(node.get('sinks', []))
+            elif node.get('type') == 'buffer':
+                return count_dffs_in_tree(node.get('left')) + count_dffs_in_tree(node.get('right'))
+            return 0
+        dffs_in_tree = count_dffs_in_tree(cts_tree.get('tree'))
+        print(f"  DFFs Assigned: {dffs_in_tree} {'✓' if dffs_in_tree == dff_count else '✗'}")
+        print(f"  Coverage: {100.0 * dffs_in_tree / max(dff_count, 1):.1f}%")
+    else:
+        print(f"  DFFs Assigned: 0 ✗")
+        print(f"  Coverage: 0.0%")
+    
+    print(f"\nBuffer Utilization:")
+    available_count = total_available_buffers if 'total_available_buffers' in locals() else 0
+    print(f"  Total Available Buffers: {available_count}")
+    print(f"  Buffers Used in CTS: {cts_buffers_used}")
+    if available_count > 0:
+        print(f"  Utilization: {100.0 * cts_buffers_used / available_count:.2f}%")
+        print(f"  Remaining: {available_count - cts_buffers_used}")
+    
+    if cts_tree.get('tree') and cts_tree.get('buffer_assignments'):
+        buffer_assignments = cts_tree['buffer_assignments']
+        tree = cts_tree['tree']
+        
+        # Calculate tree depth
+        def max_depth(node, current_depth=0):
+            if node is None:
+                return current_depth
+            if node.get('type') == 'buffer':
+                left_depth = max_depth(node.get('left'), current_depth + 1)
+                right_depth = max_depth(node.get('right'), current_depth + 1)
+                return max(left_depth, right_depth)
+            return current_depth
+        
+        depth = max_depth(tree)
+        
+        print(f"\nTree Structure:")
+        print(f"  Tree Depth: {depth}")
+        if tree.get('type') == 'buffer':
+            root_buf = tree.get('buffer_slot', 'N/A')
+            root_info = buffer_assignments.get(root_buf, {})
+            root_x = root_info.get('x', 0)
+            root_y = root_info.get('y', 0)
+            print(f"  Root Buffer: {root_buf} at ({root_x:.1f}, {root_y:.1f})")
+        print(f"  Total Internal Nodes: {len(buffer_assignments)}")
+        
+        # Count leaf buffers
+        def count_leaf_buffers(node):
+            if node is None:
+                return 0
+            if node.get('type') == 'buffer':
+                left = node.get('left')
+                right = node.get('right')
+                is_leaf = ((left and left.get('type') in ['sink', 'group']) and
+                          (right and right.get('type') in ['sink', 'group']))
+                count = 1 if is_leaf else 0
+                count += count_leaf_buffers(left)
+                count += count_leaf_buffers(right)
+                return count
+            return 0
+        
+        leaf_count = count_leaf_buffers(tree)
+        print(f"  Total Leaf Buffers: {leaf_count}")
+        
+        # Fanout analysis
+        def count_fanout(node):
+            if node is None:
+                return []
+            if node.get('type') == 'buffer':
+                fanouts = [2]  # Left + right
+                fanouts.extend(count_fanout(node.get('left')))
+                fanouts.extend(count_fanout(node.get('right')))
+                return fanouts
+            return []
+        
+        fanouts = count_fanout(tree)
+        if fanouts:
+            max_fanout = max(fanouts)
+            min_fanout = min(fanouts)
+            avg_fanout = sum(fanouts) / len(fanouts)
+            print(f"\nFanout Analysis:")
+            print(f"  Max Fanout: {max_fanout}")
+            print(f"  Min Fanout: {min_fanout}")
+            print(f"  Average Fanout: {avg_fanout:.2f}")
+    
+    print(f"\n=== CTS Complete ===")
+    print(f"\nOutput files:")
+    print(f"  - {placement_map_file}")
+    print(f"  - {final_verilog_file}")
+    print(f"  - CTS buffers: {cts_buffers_used}")
+    print(f"  - Tie-off inputs: {len(unused_inputs)}")
     print("="*80)
 
 
