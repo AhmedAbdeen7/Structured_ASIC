@@ -1,5 +1,6 @@
 import json
 import os #used for path manipulation (correctly locating the design files)
+from typing import Dict, List
 
 class Cell: #represents a cell in the design
     def __init__(self, name, cell_type, connections=None):
@@ -165,7 +166,48 @@ def get_cell_input_port_to_nets(cell_name, logical_db):
                 input_ports[port_name].append(net_id)
     
     return input_ports
-    # we need to perform BFS. Where, we start with net_id of inputs, and then we start inputting the things. 
+
+
+def build_nets_by_cell(logical_db: LogicalDb) -> Dict[str, List[List[str]]]:
+    """
+    Build a dictionary mapping each cell to the list of nets it's connected to.
+    Each net is represented as a list of cell names connected to that net.
+    
+    Args:
+        logical_db: LogicalDb object containing cells and nets
+    
+    Returns:
+        Dictionary {cell_name: [list of nets]} where each net is [cell1, cell2, ...]
+    """
+    nets_by_cell = {}
+    
+    # Initialize with empty lists for all cells
+    for cell_name in logical_db.cells.keys():
+        nets_by_cell[cell_name] = []
+    
+    # Build nets as lists of connected cells
+    for net_id, net in logical_db.nets.items():
+        # Collect all cells connected to this net
+        net_cells = []
+        
+        # Add driver cell
+        if net.driver:
+            driver_cell, _ = net.driver
+            if driver_cell != 'top_level':
+                net_cells.append(driver_cell)
+        
+        # Add load cells
+        for load_cell, _ in net.loads:
+            if load_cell != 'top_level':
+                if load_cell not in net_cells:
+                    net_cells.append(load_cell)
+        
+        # Add this net to all connected cells
+        for cell_name in net_cells:
+            if cell_name in nets_by_cell:
+                nets_by_cell[cell_name].append(net_cells)
+    
+    return nets_by_cell
 
 
 #Below is the main function that parses the design and prints the results
