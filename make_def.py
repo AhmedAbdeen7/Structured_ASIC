@@ -15,6 +15,7 @@ import sys
 import os
 import json
 import yaml
+import re
 from pathlib import Path
 from typing import Dict, List, Tuple, Any, Optional
 
@@ -122,6 +123,51 @@ def parse_verilog_ports(verilog_file: Path) -> set:
     return ports
 
 
+def parse_verilog_nets(verilog_file: Path) -> Dict[str, List[Tuple[str, str]]]:
+    """
+    Parse Verilog file and extract net connectivity.
+    
+    Returns:
+        Dict[net_name, List[(instance_name, pin_name)]]
+        Each net maps to a list of (instance, pin) tuples connected to it
+    """
+    import re
+    
+    if not verilog_file.exists():
+        print(f"Warning: Verilog file not found: {verilog_file}", file=sys.stderr)
+        return {}
+    
+    with open(verilog_file, 'r') as f:
+        content = f.read()
+    
+    nets = {}  # {net_name: [(instance, pin), ...]}
+    
+    # Pattern to match instance declarations:
+    # cell_type instance_name ( .pin1(net1), .pin2(net2), ... );
+    inst_pattern = r'(sky130_fd_sc_hd__\w+)\s+(\w+)\s*\((.*?)\)\s*;'
+    
+    for match in re.finditer(inst_pattern, content, re.DOTALL):
+        cell_type = match.group(1)
+        instance_name = match.group(2)
+        connections = match.group(3)
+        
+        # Parse pin connections: .PIN(NET)
+        pin_pattern = r'\.(\w+)\s*\(\s*(\w+)\s*\)'
+        for pin_match in re.finditer(pin_pattern, connections):
+            pin_name = pin_match.group(1)
+            net_name = pin_match.group(2)
+            
+            if net_name not in nets:
+                nets[net_name] = []
+            nets[net_name].append((instance_name, pin_name))
+    
+    # Also parse top-level port assignments: assign output = net;
+    # And: input port connects to a net directly
+    # For simplicity, assume port name == net name for top-level connections
+    
+    return nets
+
+
 def get_cell_dimensions(cell_type: str, cell_definitions: Dict[str, Any],
                         site_width_um: float, site_height_um: float) -> Tuple[float, float]:
     """Get cell width and height in microns"""
@@ -149,8 +195,9 @@ def generate_def_file(design_name: str, output_file: Path,
                       fabric_cells_data: Dict[str, Any],
                       pins_data: Dict[str, Any],
                       used_slots: set,
-                      verilog_ports: set):
-    """Generate DEF file"""
+                      verilog_ports: set,
+                      verilog_file: Path = None):
+    """Generate DEF file with components and nets"""
     
     # Get units and dimensions
     fabric_info = fabric_metadata.get('fabric_info', {})
@@ -337,8 +384,8 @@ def generate_def_file(design_name: str, output_file: Path,
         # 2. Are actually used (connected) in the netlist
         # Parse which ports are actually used in the netlist body
         used_port_names = set()
-        with open(Path('build') / design_name / f'{design_name}_renamed.v', 'r') as f:
-            for line in f:
+        with open(Path('build') / design_name / f'{design_name}_renamed.v', 'r') as vf:
+            for line in vf:
                 # Look for port usage in module body (not in port declaration)
                 # e.g., ".clk(clk)", "assign x = in_5;", etc.
                 for port in verilog_ports:
@@ -403,6 +450,13 @@ def generate_def_file(design_name: str, output_file: Path,
             y_dbu = int(cell['y_um'] * dbu_per_micron)
             orientation = cell['orientation']
             
+            # CRITICAL: Snap to site grid for OpenROAD detailed routing
+            # Site grid for sky130hd unithd: 0.46um (460 DBU) x 2.72um (2720 DBU)
+            site_width_dbu = 460
+            site_height_dbu = 2720
+            x_dbu = round(x_dbu / site_width_dbu) * site_width_dbu
+            y_dbu = round(y_dbu / site_height_dbu) * site_height_dbu
+            
             # Format: - comp_name cell_type + FIXED ( x y ) orient ;
             f.write(f"  - {cell_name} {cell_type} + FIXED ( {x_dbu} {y_dbu} ) {orientation} ;\n")
         
@@ -413,6 +467,39 @@ def generate_def_file(design_name: str, output_file: Path,
         if unused_count > 0:
             print(f"  Note: {unused_count} fabric cells not in Verilog (excluded from DEF)")
         
+        # NETS section - parse connectivity from Verilog
+        print(f"\n=== Generating NETS section ===")
+        if verilog_file is None or not verilog_file.exists():
+            print(f"  Warning: Verilog file not provided, skipping NETS section")
+            f.write(f"END DESIGN\n")
+            return
+        
+        nets_dict = parse_verilog_nets(verilog_file)
+        
+        # Filter nets to only include those connected to placed instances
+        placed_instances = set(c['name'] for c in used_cells)
+        valid_nets = {}
+        for net_name, connections in nets_dict.items():
+            # Keep net if at least one connection is to a placed instance
+            valid_connections = [(inst, pin) for inst, pin in connections if inst in placed_instances or inst == 'PORT']
+            if len(valid_connections) >= 1:  # At least 1 connection
+                valid_nets[net_name] = valid_connections
+        
+        f.write(f"NETS {len(valid_nets)} ;\n")
+        for net_name, connections in sorted(valid_nets.items()):
+            f.write(f"  - {net_name}\n")
+            for inst, pin in connections:
+                if inst == 'PORT':
+                    # Top-level port connection
+                    f.write(f"    ( PIN {pin} )\n")
+                else:
+                    # Instance pin connection
+                    f.write(f"    ( {inst} {pin} )\n")
+            f.write(f"  ;\n")
+        f.write("END NETS\n\n")
+        
+        print(f"  Generated {len(valid_nets)} nets")
+        
         # End of file
         f.write(f"END DESIGN\n")
     
@@ -421,6 +508,7 @@ def generate_def_file(design_name: str, output_file: Path,
     print(f"  Die area: {die_width_um:.2f} x {die_height_um:.2f} um")
     print(f"  Pins: {len(pins_list)}")
     print(f"  Components: {len(used_cells)} (from Verilog, all marked as + FIXED)")
+    print(f"  Nets: {len(valid_nets) if verilog_file and verilog_file.exists() else 0}")
 
 
 def main():
@@ -482,11 +570,11 @@ def main():
     # Use Verilog instances as the authoritative list of used cells
     used_slots = verilog_instances
     
-    print(f"  ✓ Loaded fabric metadata")
-    print(f"  ✓ Loaded fabric cells")
-    print(f"  ✓ Loaded pins")
-    print(f"  ✓ Found {len(used_slots)} instances in Verilog")
-    print(f"  ✓ Found {len(verilog_ports)} ports in Verilog")
+    print(f"  [OK] Loaded fabric metadata")
+    print(f"  [OK] Loaded fabric cells")
+    print(f"  [OK] Loaded pins")
+    print(f"  [OK] Found {len(used_slots)} instances in Verilog")
+    print(f"  [OK] Found {len(verilog_ports)} ports in Verilog")
     
     # Generate DEF file
     print("\n=== Generating DEF file ===")
@@ -500,7 +588,8 @@ def main():
         fabric_cells_data,
         pins_data,
         used_slots,
-        verilog_ports
+        verilog_ports,
+        verilog_file
     )
     
     print("\n" + "="*80)

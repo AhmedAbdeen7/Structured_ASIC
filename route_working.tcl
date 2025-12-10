@@ -40,8 +40,16 @@ detailed_route -verbose 1
 
 # Save outputs
 puts "Saving outputs..."
+
+# Set default output directory if not specified
+if {![info exists ::env(OUTPUT_DIR)]} {
+    set ::env(OUTPUT_DIR) "/tmp/out"
+}
+file mkdir $::env(OUTPUT_DIR)
+
 write_def $::env(OUTPUT_DIR)/${design_name}_routed.def
 write_db $::env(OUTPUT_DIR)/${design_name}_routed.odb
 
 puts "=== Routing complete ==="
+puts "Output files saved to: $::env(OUTPUT_DIR)"
 

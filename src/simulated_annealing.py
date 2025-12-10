@@ -389,7 +389,7 @@ def simulated_annealing(placement, nets_by_cell, verbose=True,
     if W_initial is None:
         W_initial = die_size * 0.5
     
-    # Set refine distance for Refine moves (default: 5% of die size, min 50 μm)
+    # Set refine distance for Refine moves (default: 5% of die size, min 50 um)
     if D_refine is None:
         D_refine = max(50.0, die_size * 0.05)
     
@@ -421,8 +421,8 @@ def simulated_annealing(placement, nets_by_cell, verbose=True,
         print(f"  moves_per_temp (N): {moves_per_temp}")
         print(f"  P_refine: {P_refine:.1%} (local swaps)")
         print(f"  P_explore: {P_explore:.1%} (windowed swaps)")
-        print(f"  W_initial (explore window): {W_initial:.2f} μm ({100*W_initial/die_size:.1f}% of die)")
-        print(f"  D_refine (refine distance): {D_refine:.2f} μm ({100*D_refine/die_size:.1f}% of die)")
+        print(f"  W_initial (explore window): {W_initial:.2f} um ({100*W_initial/die_size:.1f}% of die)")
+        print(f"  D_refine (refine distance): {D_refine:.2f} um ({100*D_refine/die_size:.1f}% of die)")
         print(f"  beta (window cooling): {beta:.2f}")
         print(f"  Window decay: W = W_initial * (T/T_initial)^{beta}")
         print()
@@ -525,7 +525,7 @@ def simulated_annealing(placement, nets_by_cell, verbose=True,
                 temp_ratio = math.log(T / T_final) / math.log(T_initial / T_final)
                 progress_pct = (1.0 - temp_ratio) * 100
             
-            print(f"  Iteration {iteration:4d} | Temperature: {T:8.2f} | Explore Window: {current_window:6.1f} μm | Progress: {progress_pct:5.1f}%", end='\r')
+            print(f"  Iteration {iteration:4d} | Temperature: {T:8.2f} | Explore Window: {current_window:6.1f} um | Progress: {progress_pct:5.1f}%", end='\r')
             last_progress_update = iteration
     
     if verbose:
@@ -632,7 +632,7 @@ if __name__ == '__main__':
         for net in cell_nets:
             all_nets.add(tuple(net))
     print(f"Total nets: {len(all_nets)}")
-    print(f"\nInitial wire length (HPWL): {initial_wl:,.2f} μm")
+    print(f"\nInitial wire length (HPWL): {initial_wl:,.2f} um")
     print(f"\nRunning simulated annealing...")
     print("  (This may take a while depending on the design size)")
     
@@ -649,10 +649,10 @@ if __name__ == '__main__':
     print(f"\n{'='*80}")
     print("OPTIMIZATION RESULTS")
     print(f"{'='*80}")
-    print(f"Initial wire length:  {initial_wl:>15,.2f} μm")
-    print(f"Final Total HPWL:     {final_wl:>15,.2f} μm")
+    print(f"Initial wire length:  {initial_wl:>15,.2f} um")
+    print(f"Final Total HPWL:     {final_wl:>15,.2f} um")
     print(f"Improvement:          {improvement:>14.2f}%")
-    print(f"Wire length saved:    {(initial_wl - final_wl):>15,.2f} μm")
+    print(f"Wire length saved:    {(initial_wl - final_wl):>15,.2f} um")
     
     # Warn if result is worse
     if improvement < 0:
@@ -678,8 +678,8 @@ if __name__ == '__main__':
         xs = [pos[0] for pos in final_placement.values()]
         ys = [pos[1] for pos in final_placement.values()]
         print(f"\nPlacement bounds:")
-        print(f"  X: {min(xs):.2f} to {max(xs):.2f} μm (span: {max(xs) - min(xs):.2f} μm)")
-        print(f"  Y: {min(ys):.2f} to {max(ys):.2f} μm (span: {max(ys) - min(ys):.2f} μm)")
+        print(f"  X: {min(xs):.2f} to {max(xs):.2f} um (span: {max(xs) - min(xs):.2f} um)")
+        print(f"  Y: {min(ys):.2f} to {max(ys):.2f} um (span: {max(ys) - min(ys):.2f} um)")
     
     # Export placement to file
     output_dir = Path(parent_dir) / 'build' / design_name

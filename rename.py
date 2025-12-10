@@ -166,7 +166,7 @@ def main():
     # Setup file paths
     build_dir = Path('build') / design_name
     final_verilog_file = build_dir / f'{design_name}_final.v'
-    placement_map_file = build_dir / f'{design_name}.map'
+    placement_map_file = build_dir / f'{design_name}_placement.map'
     output_file = build_dir / f'{design_name}_renamed.v'
     
     # Check files

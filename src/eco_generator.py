@@ -592,7 +592,9 @@ def generate_verilog_netlist(design_data: Dict[str, Any],
                 continue
             
             slot_name = cell_to_slot.get(cell_name, cell_name)
-            cell_type = cell.cell_type
+            # CRITICAL: Use the SLOT's cell_type, not the logical cell's type!
+            # The placement contains the actual physical slot type
+            cell_type = placement[cell_name]['cell_type']
             connections = cell.connections
             
             f.write(f"    {cell_type} {slot_name} (\n")
@@ -742,7 +744,7 @@ def main():
     placement_file = None
     sa_placement_file = build_dir / f'{design_name}_simulated_annealing_placement.json'
     placement_json_file = build_dir / f'{design_name}_placement.json'
-    placement_map_file = build_dir / f'{design_name}.map'
+    placement_map_file = build_dir / f'{design_name}_placement.map'
     
     if sa_placement_file.exists():
         placement_file = sa_placement_file
@@ -865,7 +867,7 @@ def main():
     build_dir.mkdir(parents=True, exist_ok=True)
     
     # Save updated placement map
-    placement_map_file = build_dir / f'{design_name}.map'
+    placement_map_file = build_dir / f'{design_name}_placement.map'
     save_placement_map(
         placement,
         cts_tree.get('used_buffers', []),
