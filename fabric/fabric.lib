@@ -1,34 +1,46 @@
 library(nand_only) {
     delay_model : table_lookup;
+    nom_process : 1.0;
+    nom_temperature : 25.0;
+    nom_voltage : 1.8;
+    input_threshold_pct_rise : 50.0;
+    output_threshold_pct_rise : 50.0;
+    slew_lower_threshold_pct_rise : 20.0;
+    slew_upper_threshold_pct_rise : 80.0;
+    input_threshold_pct_fall : 50.0;
+    output_threshold_pct_fall : 50.0;
+    slew_lower_threshold_pct_fall : 20.0;
+    slew_upper_threshold_pct_fall : 80.0;
     
-    cell(sky130_fd_sc_hd__nand2_2) {
-        area: 5;
-        pin(A) { direction: input; }
-        pin(B) { direction: input; }
-        pin(Y) { 
-            direction: output;
-            function: "(A*B)'"; 
+    cell ("sky130_fd_sc_hd__nand2_2") {
+        area : 5;
+        pin ("A") { direction : "input"; }
+        pin ("B") { direction : "input"; }
+        pin ("Y") { 
+            direction : "output";
+            function : "(A*B)'"; 
         }
     }
     
-    cell(sky130_fd_sc_hd__clkbuf_4) {
-        area: 6;  // Higher area to discourage use
-        pin(A) { direction: input; }
-        pin(Y) { 
-            direction: output;
-            function: "A"; 
+    cell ("sky130_fd_sc_hd__clkbuf_4") {
+        area : 6;
+        pin ("A") { direction : "input"; }
+        pin ("Y") { 
+            direction : "output";
+            function : "A"; 
         }
     }
     
-    cell(sky130_fd_sc_hd__clkinv_2) {
-        area: 4;
-        pin(A) { direction: input; }
-        pin(Y) { 
-            direction: output;
-            function: "A'"; 
+    cell ("sky130_fd_sc_hd__clkinv_2") {
+        area : 4;
+        pin ("A") { direction : "input"; }
+        pin ("Y") { 
+            direction : "output";
+            function : "A'"; 
         }
     }
     cell ("sky130_fd_sc_hd__dfbbp_1") {
+        area : 26;
         ff ("IQ","IQ_N") {
             clear : "!RESET_B";
             clear_preset_var1 : "H";
