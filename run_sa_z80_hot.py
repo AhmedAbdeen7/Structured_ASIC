@@ -77,7 +77,7 @@ def main():
 
     print("\nStep 4: Running HOT simulated annealing...")
     print("  Parameters:")
-    print("    T_initial: 1,000,000 (very hot for spreading)")
+    print("    T_initial: 50,000,000 (extreme hot for maximum spreading)")
     print("    T_final:   0.001")
     print("    alpha:     0.99")
     print("    This will take ~15-20 minutes...\n")
@@ -87,7 +87,7 @@ def main():
         nets_by_cell=nets_by_cell,
         valid_types_by_position=valid_types_by_position,
         cell_types=cell_types,
-        T_initial=1_000_000,
+        T_initial=50_000_000,  # extreme-hot for maximum spreading
         T_final=0.001,
         alpha=0.99,
         P_refine=0.7,
