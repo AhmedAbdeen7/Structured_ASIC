@@ -435,8 +435,8 @@ def swap_cells(placement, cell1, cell2, spatial_grid=None,
 
 
 def simulated_annealing(placement, nets_by_cell, verbose=True,
-                       T_initial=100000, T_final=0.01, alpha=0.98,
-                       moves_per_temp=None, P_refine=0.7, P_explore=0.3,
+                       T_initial=1000000, T_final=0.01, alpha=0.98,
+                       moves_per_temp=1000, P_refine=0.7, P_explore=0.3,
                        W_initial=None, beta=1.0, D_refine=None,
                        valid_types_by_position=None, cell_types=None):
     # Validate probabilities
@@ -454,18 +454,8 @@ def simulated_annealing(placement, nets_by_cell, verbose=True,
     # --- Configuration ---
     T = T_initial
     
-    # Set default moves_per_temp if not provided
-    # Make it adaptive: MORE moves to ensure we find improvements
-    if moves_per_temp is None:
-        if P_refine >= 0.7:
-            # High refine probability: need MANY more moves to find improvements in local area
-            moves_per_temp = max(150, int(len(placement) * 1.5))  # 1.5N moves per temperature
-        elif P_refine >= 0.5:
-            # Medium refine probability: more moves for better exploration
-            moves_per_temp = max(100, len(placement))  # N moves per temperature
-        else:
-            # Low refine probability: still use good number of moves
-            moves_per_temp = max(75, len(placement) // 2)  # N/2 moves per temperature
+    # Use fixed moves_per_temp value (1000)
+    # No adaptive logic needed since moves_per_temp is now a fixed parameter
     
     # --- Hybrid Move Set Parameters ---
     p_refine = P_refine      # Probability of "Refine" (local) move
@@ -901,10 +891,10 @@ if __name__ == '__main__':
     # - Larger refine distance (15% instead of 5%) for better local search
     # - More moves per temperature (N instead of N/2)
     final_placement = simulated_annealing(placement, nets_by_cell,
-                                         T_initial=100000,
+                                         T_initial=1000000,
                                          T_final=0.01,
                                          alpha=0.999,  # VERY slow cooling = MANY more iterations
-                                         moves_per_temp=len(placement),  # N moves per temp (very aggressive)
+                                         moves_per_temp=1000,  # Fixed 1000 moves per temperature
                                          P_refine=0.4,  # More exploration
                                          P_explore=0.6,  # More exploration moves
                                          W_initial=None,  # Use default (50% of die)

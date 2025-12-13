@@ -853,10 +853,6 @@ def main():
     # Save placement to JSON
     save_placement(placement, placement_output, design_name)
     
-    # Also save as .map file for compatibility
-    map_output = output_dir / f'{design_name}.map'
-    save_placement(placement, map_output, design_name)
-    
     # Set global variable for access by other scripts (e.g., simulated_annealing.py)
     # Format: {design_name}_map = {cell_name: {'x': x, 'y': y, ...}}
     var_name = f"{design_name}_map"
