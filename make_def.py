@@ -43,6 +43,23 @@ def load_yaml(file_path: Path) -> Dict[str, Any]:
         sys.exit(1)
 
 
+def snap_to_track(value_um: float, start_um: float, pitch_um: float) -> float:
+    """Snap a value to the nearest routing track position.
+    
+    Args:
+        value_um: Original position in microns
+        start_um: Track grid start offset in microns
+        pitch_um: Track pitch (spacing) in microns
+    
+    Returns:
+        Snapped position in microns
+    """
+    if pitch_um == 0:
+        return value_um
+    idx = round((value_um - start_um) / pitch_um)
+    return round(start_um + idx * pitch_um, 4)
+
+
 def load_placement_map(map_file: Path) -> set:
     """Load placement map to determine which cells are used"""
     if not map_file.exists():
@@ -379,71 +396,79 @@ def generate_def_file(design_name: str, output_file: Path,
         
         f.write("\n")
         
-        # PINS section - ONLY add pins that:
-        # 1. Exist in Verilog module ports, AND
-        # 2. Are actually used (connected) in the netlist
-        # Parse which ports are actually used in the netlist body
-        used_port_names = set()
-        with open(Path('build') / design_name / f'{design_name}_renamed.v', 'r') as vf:
-            for line in vf:
-                # Look for port usage in module body (not in port declaration)
-                # e.g., ".clk(clk)", "assign x = in_5;", etc.
-                for port in verilog_ports:
-                    if re.search(rf'\b{port}\b', line) and 'input' not in line and 'output' not in line:
-                        used_port_names.add(port)
+        # PINS section - Include ALL pins from pins.yaml
+        # In a Structured ASIC, all pins are physical and should be in the DEF
+        # even if they're not connected in this particular design
+        print(f"  Including all {len(pins_list)} pins")
         
-        # Filter pins to only those that are used
-        used_pins = [p for p in pins_list if p.get('name', '') in used_port_names]
-        print(f"  Including {len(used_pins)} used/connected pins (out of {len(pins_list)} total)")
-        print(f"  Skipping {len(pins_list) - len(used_pins)} unused/floating pins")
+        # Track grid definitions for snapping
+        met2_start, met2_pitch = 0.23, 0.46  # met2 vertical tracks
+        met3_start, met3_pitch = 0.34, 0.68  # met3 horizontal tracks
         
-        f.write(f"PINS {len(used_pins)} ;\n")
-        for pin in used_pins:
+        # Safe pin half-size (must fit on track and avoid DRC)
+        # Use ~0.35 of pitch for half-size, rounded to 5 DBU manufacturing grid
+        half_size_dbu = int(round((met2_pitch * dbu_per_micron * 0.35) / 5.0) * 5)
+        half_size_dbu = max(half_size_dbu, 70)  # minimum ~0.14um 
+        
+        f.write(f"PINS {len(pins_list)} ;\n")
+        for pin in pins_list:
             pin_name = pin.get('name', '')
             layer = pin.get('layer', 'met2')
             x_um = pin.get('x_um', 0.0)
             y_um = pin.get('y_um', 0.0)
             direction = pin.get('direction', 'INPUT')
+            side = pin.get('side', 'south')
+            
+            # Snap pins to routing track grid and nudge off die boundary
+            if layer == 'met2':
+                # Snap X to met2 vertical grid
+                x_um = snap_to_track(x_um, met2_start, met2_pitch)
+                # Nudge Y off die boundary
+                if y_um == 0.0:  # South
+                    y_um = met2_start
+                elif y_um >= die_height_um - 0.1:  # North
+                    y_um = snap_to_track(die_height_um - met2_start, met2_start, met2_pitch)
+                # Keep Y aligned
+                y_um = snap_to_track(y_um, met2_start, met2_pitch)
+            elif layer == 'met3':
+                # Snap Y to met3 horizontal grid
+                y_um = snap_to_track(y_um, met3_start, met3_pitch)
+                # Nudge X off die boundary and align to met2 grid
+                if x_um <= 0.1:  # West
+                    x_um = snap_to_track(0.5, met2_start, met2_pitch)
+                    if x_um < 0.5:
+                        x_um = round(x_um + met2_pitch, 4)
+                elif x_um >= die_width_um - 0.1:  # East
+                    x_um = snap_to_track(die_width_um - 0.5, met2_start, met2_pitch)
+                    if x_um > die_width_um - 0.5:
+                        x_um = round(x_um - met2_pitch, 4)
+                else:
+                    x_um = snap_to_track(x_um, met2_start, met2_pitch)
             
             # Convert to DBU
             x_dbu = int(x_um * dbu_per_micron)
             y_dbu = int(y_um * dbu_per_micron)
             
-            # Small pin shape
-            width_dbu = 200   # 0.2um
-            height_dbu = 200  # 0.2um
-            
-            # CRITICAL: Pins must be inside or AT the CORE boundary
-            # Core starts at (5000, 5000) and ends at (die_width-5000, die_height-5000)
-            # based on the ROW definitions
-            core_margin = 5000  # Core boundary (5um from die edge)
-            
-            # Clamp pins to be AT the core boundary
-            # South/North: move to core y boundary
-            # West/East: move to core x boundary
-            if x_dbu < core_margin:
-                x_dbu = core_margin
-            if x_dbu + width_dbu > die_width_dbu - core_margin:
-                x_dbu = die_width_dbu - core_margin - width_dbu
-            if y_dbu < core_margin:
-                y_dbu = core_margin  
-            if y_dbu + height_dbu > die_height_dbu - core_margin:
-                y_dbu = die_height_dbu - core_margin - height_dbu
-            
-            # Write pin with LAYER and RECT geometry
+            # Write pin with PORT format (required by OpenROAD)
             f.write(f"  - {pin_name} + NET {pin_name}\n")
             f.write(f"    + DIRECTION {direction}\n")
-            f.write(f"    + LAYER {layer} ( {x_dbu} {y_dbu} ) ( {x_dbu + width_dbu} {y_dbu + height_dbu} )\n")
-            f.write(f"    + PLACED ( {x_dbu} {y_dbu} ) N ;\n")
+            f.write(f"    + USE SIGNAL\n")
+            f.write(f"    + PORT\n")
+            f.write(f"      + LAYER {layer} ( -{half_size_dbu} -{half_size_dbu} ) ( {half_size_dbu} {half_size_dbu} )\n")
+            f.write(f"      + FIXED ( {x_dbu} {y_dbu} ) N\n")
+            f.write(f"    ;\n")
         
         f.write("END PINS\n\n")
         
-        # COMPONENTS section - ONLY include cells that are in the Verilog netlist
-        # This ensures DEF and Verilog have matching instances
+        # COMPONENTS section - Include ALL fabric cells (used and unused)
+        # For Structured ASIC, all cells are physically present and must be in DEF
+        # The Verilog only contains used cells, but DEF needs all cells for physical layout
+        
+        # Build used_cells list for net filtering (nets only reference used cells)
         used_cells = [c for c in all_cells if c['name'] in used_slots]
         
-        f.write(f"COMPONENTS {len(used_cells)} ;\n")
-        for cell in used_cells:
+        f.write(f"COMPONENTS {len(all_cells)} ;\n")
+        for cell in all_cells:
             cell_name = cell['name']
             cell_type = cell['cell_type']
             x_dbu = int(cell['x_um'] * dbu_per_micron)
@@ -462,10 +487,10 @@ def generate_def_file(design_name: str, output_file: Path,
         
         f.write("END COMPONENTS\n\n")
         
-        # Report unused cells (in fabric but not in Verilog)
-        unused_count = len(all_cells) - len(used_cells)
-        if unused_count > 0:
-            print(f"  Note: {unused_count} fabric cells not in Verilog (excluded from DEF)")
+        # Report cell counts
+        print(f"  Total fabric cells: {len(all_cells)}")
+        print(f"  Used by design: {len(used_cells)}")
+        print(f"  Unused (infrastructure/available): {len(all_cells) - len(used_cells)}")
         
         # NETS section - parse connectivity from Verilog
         print(f"\n=== Generating NETS section ===")
@@ -503,12 +528,22 @@ def generate_def_file(design_name: str, output_file: Path,
         # End of file
         f.write(f"END DESIGN\n")
     
-    used_cells = [c for c in all_cells if c['name'] in used_slots]
     print(f"Generated DEF file: {output_file}")
     print(f"  Die area: {die_width_um:.2f} x {die_height_um:.2f} um")
     print(f"  Pins: {len(pins_list)}")
-    print(f"  Components: {len(used_cells)} (from Verilog, all marked as + FIXED)")
+    print(f"  Components: {len(all_cells)} (ALL fabric cells, FIXED)")
     print(f"  Nets: {len(valid_nets) if verilog_file and verilog_file.exists() else 0}")
+    
+    # Generate _fp.tcl floorplan initialization file (required by route.tcl)
+    fp_tcl_file = str(output_file).replace('.def', '_fp.tcl')
+    print(f"\n=== Generating Floorplan TCL ===")
+    with open(fp_tcl_file, 'w') as f:
+        f.write("# Floorplan Initialization Script\n")
+        f.write("# Auto-generated by make_def.py\n")
+        f.write(f"catch {{link_design {design_name}}}\n")
+        f.write(f"initialize_floorplan -site unithd -die_area \"0 0 {die_width_um} {die_height_um}\" -core_area \"0 0 {die_width_um} {die_height_um}\"\n")
+        f.write(f"puts {{\\[Floorplan\\] Die/Core Area set via initialize_floorplan: 0 0 {die_width_um} {die_height_um}}}\n")
+    print(f"  Generated: {fp_tcl_file}")
 
 
 def main():

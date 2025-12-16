@@ -91,10 +91,10 @@ def main():
     
     # Step 5: Run simulated annealing
     print("\nStep 5: Running simulated annealing optimization...")
-    print("  This may take several minutes...")
+    print("  This may take a long time (slow cooling, ~100M moves)...")
     print(f"  Initial temperature: 100000")
     print(f"  Final temperature: 0.01")
-    print(f"  Cooling rate: 0.98")
+    print(f"  Cooling rate: 0.9999")
     print()
     
     optimized_placement = simulated_annealing(
@@ -103,7 +103,7 @@ def main():
         verbose=True,
         T_initial=100000,
         T_final=0.01,
-        alpha=0.98,
+        alpha=0.9999,  # very slow cooling to reach ~100M moves
         moves_per_temp=None,  # Auto-calculate
         valid_types_by_position=valid_types_by_position,
         cell_types=cell_types

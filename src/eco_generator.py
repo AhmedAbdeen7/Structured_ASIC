@@ -242,6 +242,206 @@ def find_unused_conb(fabric_cells_data: Dict[str, Any],
     return None
 
 
+def find_all_unused_fabric_cells(fabric_cells_data: Dict[str, Any],
+                                  fabric_metadata: Dict[str, Any],
+                                  placement: Dict[str, Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Find ALL unused fabric cells, grouped by cell type.
+    
+    Returns: {cell_type: [{slot_name, x, y, cell_type}, ...]}
+    
+    This finds all cells in the fabric that are NOT used by the design,
+    including logic cells (NAND, OR, AND, INV), buffers, DFFs, and tie cells.
+    """
+    # Handle nested YAML structure
+    if 'fabric_cells_by_tile' in fabric_cells_data:
+        data = fabric_cells_data['fabric_cells_by_tile']
+    else:
+        data = fabric_cells_data
+    
+    tiles = data.get('tiles', {})
+    tile_definition = fabric_metadata.get('tile_definition', {})
+    
+    # Build template to cell type map
+    template_map = {}
+    for cell_template in tile_definition.get('cells', []):
+        template_name = cell_template.get('template_name', '')
+        cell_type = cell_template.get('cell_type', '')
+        if template_name and cell_type:
+            template_map[template_name] = cell_type
+    
+    # Get set of used slot names
+    used_slots = {place_info.get('slot_name') for place_info in placement.values()}
+    
+    # Cell types that need tie-off (have inputs that can float)
+    # Exclude TAP, DECAP, FILL - they don't have logic inputs
+    logic_cell_types = {
+        'sky130_fd_sc_hd__nand2_2',
+        'sky130_fd_sc_hd__or2_2',
+        'sky130_fd_sc_hd__and2_2',
+        'sky130_fd_sc_hd__clkinv_2',
+        'sky130_fd_sc_hd__clkbuf_4',
+        'sky130_fd_sc_hd__dfbbp_1',
+        'sky130_fd_sc_hd__conb_1',  # Include conb for tracking
+    }
+    
+    unused_cells = {}  # {cell_type: [cells]}
+    
+    for tile_name, tile_data in tiles.items():
+        cells = tile_data.get('cells', [])
+        for cell in cells:
+            cell_name = cell.get('name', '')
+            
+            # Skip if already used
+            if cell_name in used_slots:
+                continue
+            
+            # Extract template name
+            if '__' in cell_name:
+                template_name = cell_name.split('__', 1)[1]
+            else:
+                template_name = cell_name
+            
+            # Get cell type
+            cell_type = template_map.get(template_name, '')
+            
+            # Only include logic cells that need tie-off
+            if cell_type in logic_cell_types:
+                if cell_type not in unused_cells:
+                    unused_cells[cell_type] = []
+                unused_cells[cell_type].append({
+                    'slot_name': cell_name,
+                    'x': cell.get('x', 0.0),
+                    'y': cell.get('y', 0.0),
+                    'cell_type': cell_type
+                })
+    
+    return unused_cells
+
+
+def find_all_unused_conb_cells(fabric_cells_data: Dict[str, Any],
+                                fabric_metadata: Dict[str, Any],
+                                placement: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    Find ALL unused conb_1 cells for distributing tie-off fanout.
+    
+    Returns: List of {slot_name, x, y, cell_type}
+    """
+    # Handle nested YAML structure
+    if 'fabric_cells_by_tile' in fabric_cells_data:
+        data = fabric_cells_data['fabric_cells_by_tile']
+    else:
+        data = fabric_cells_data
+    
+    tiles = data.get('tiles', {})
+    tile_definition = fabric_metadata.get('tile_definition', {})
+    
+    # Build template to cell type map
+    template_map = {}
+    for cell_template in tile_definition.get('cells', []):
+        template_name = cell_template.get('template_name', '')
+        cell_type = cell_template.get('cell_type', '')
+        if template_name and cell_type:
+            template_map[template_name] = cell_type
+    
+    # Get set of used slot names
+    used_slots = {place_info.get('slot_name') for place_info in placement.values()}
+    
+    unused_conb = []
+    
+    for tile_name, tile_data in tiles.items():
+        cells = tile_data.get('cells', [])
+        for cell in cells:
+            cell_name = cell.get('name', '')
+            
+            if cell_name in used_slots:
+                continue
+            
+            if '__' in cell_name:
+                template_name = cell_name.split('__', 1)[1]
+            else:
+                template_name = cell_name
+            
+            cell_type = template_map.get(template_name, '')
+            
+            if cell_type == 'sky130_fd_sc_hd__conb_1':
+                unused_conb.append({
+                    'slot_name': cell_name,
+                    'x': cell.get('x', 0.0),
+                    'y': cell.get('y', 0.0),
+                    'cell_type': cell_type
+                })
+    
+    return unused_conb
+
+
+def assign_cells_to_tie_cells(unused_logic_cells: List[Dict[str, Any]],
+                               available_tie_cells: List[Dict[str, Any]],
+                               max_fanout: int = 100) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Assign unused logic cells to tie cells, balancing fanout.
+    
+    Uses a nearest-neighbor approach with fanout limiting to ensure:
+    1. Each cell connects to its nearest available tie cell
+    2. No tie cell has more than max_fanout connections
+    
+    Args:
+        unused_logic_cells: List of unused cells needing tie-off
+        available_tie_cells: List of available conb_1 cells
+        max_fanout: Maximum number of inputs per tie cell
+        
+    Returns: {tie_cell_slot_name: [assigned cells]}
+    """
+    if not available_tie_cells:
+        return {}
+    
+    if not unused_logic_cells:
+        return {}
+    
+    # Initialize assignment dict and fanout counters
+    assignments = {tc['slot_name']: [] for tc in available_tie_cells}
+    tie_cell_map = {tc['slot_name']: tc for tc in available_tie_cells}
+    fanout_count = {tc['slot_name']: 0 for tc in available_tie_cells}
+    
+    # Sort cells by position to improve locality
+    unused_logic_cells_sorted = sorted(unused_logic_cells, key=lambda c: (c['x'], c['y']))
+    
+    for cell in unused_logic_cells_sorted:
+        cell_x, cell_y = cell['x'], cell['y']
+        
+        # Find nearest tie cell that isn't at max fanout
+        best_tie = None
+        best_dist = float('inf')
+        
+        for tc_slot, tc in tie_cell_map.items():
+            if fanout_count[tc_slot] >= max_fanout:
+                continue
+            
+            dx = tc['x'] - cell_x
+            dy = tc['y'] - cell_y
+            dist = math.sqrt(dx*dx + dy*dy)
+            
+            if dist < best_dist:
+                best_dist = dist
+                best_tie = tc_slot
+        
+        if best_tie is None:
+            # All tie cells at max fanout, find any with space or use first
+            # Increase limit for this cell
+            for tc_slot in tie_cell_map:
+                best_tie = tc_slot
+                break
+        
+        if best_tie:
+            assignments[best_tie].append(cell)
+            fanout_count[best_tie] += 1
+    
+    # Filter out tie cells with no assignments
+    assignments = {k: v for k, v in assignments.items() if v}
+    
+    return assignments
+
+
 def calculate_center(positions: List[Tuple[float, float]]) -> Tuple[float, float]:
     """Calculate geometric center of positions"""
     if not positions:
@@ -419,9 +619,15 @@ def generate_verilog_netlist(design_data: Dict[str, Any],
                             logical_db: LogicalDb,
                             output_file: Path,
                             clock_net_id: int,
-                            design_name: str = None):
+                            design_name: str = None,
+                            tie_cell_assignments: Dict[str, List[Dict[str, Any]]] = None,
+                            all_unused_cells: Dict[str, List[Dict[str, Any]]] = None):
     """
-    Generate final Verilog netlist with CTS and tie-offs.
+    Generate final Verilog netlist with CTS, tie-offs, and ALL unused fabric cells.
+    
+    Args:
+        tie_cell_assignments: {tie_cell_slot_name: [cells to tie to this cell]}
+        all_unused_cells: {cell_type: [unused cells]} - for including in placement
     """
     top_module = design_data['modules']['sasic_top']
     
@@ -643,6 +849,94 @@ def generate_verilog_netlist(design_data: Dict[str, Any],
             f.write(",\n".join(port_conns))
             f.write("\n    );\n\n")
         
+        # Track which slots have been instantiated (to avoid duplicates)
+        instantiated_slots = set()
+        for cell_name, place_info in placement.items():
+            slot_name = place_info.get('slot_name', cell_name)
+            instantiated_slots.add(slot_name)
+        
+        # Also add the old tie-low conb_slot if it was instantiated earlier
+        if conb_slot:
+            instantiated_slots.add(conb_slot['slot_name'])
+        
+        # ============================================================
+        # Write ALL UNUSED fabric cells with inputs tied off
+        # ============================================================
+        if tie_cell_assignments:
+            f.write("    // ============================================\n")
+            f.write("    // UNUSED FABRIC CELLS - Power-down tie-off\n")
+            f.write("    // ============================================\n\n")
+            
+            # First, declare wires for each tie cell output
+            f.write("    // Tie cell output wires\n")
+            for i, tie_slot in enumerate(tie_cell_assignments.keys()):
+                f.write(f"    wire tie_low_{i};\n")
+            f.write("\n")
+            
+            # Instantiate all tie cells (conb_1) - SKIP if already instantiated
+            f.write("    // Tie cells (conb_1) - distributed for fanout balancing\n")
+            tie_slot_to_wire = {}
+            for i, tie_slot in enumerate(tie_cell_assignments.keys()):
+                tie_wire = f"tie_low_{i}"
+                tie_slot_to_wire[tie_slot] = tie_wire
+                
+                # Skip if already instantiated in the logic cells section
+                if tie_slot in instantiated_slots:
+                    f.write(f"    // {tie_slot} already instantiated above\n")
+                    continue
+                
+                instantiated_slots.add(tie_slot)
+                f.write(f"    sky130_fd_sc_hd__conb_1 {tie_slot} (\n")
+                f.write(f"        .LO({tie_wire})\n")
+                f.write(f"    );\n\n")
+            
+            # Now instantiate all unused cells with inputs tied to their assigned tie cell
+            f.write("    // Unused logic cells with inputs tied low\n")
+            
+            # Define input pins for each cell type
+            cell_type_inputs = {
+                'sky130_fd_sc_hd__nand2_2': ['A', 'B'],
+                'sky130_fd_sc_hd__or2_2': ['A', 'B'],
+                'sky130_fd_sc_hd__and2_2': ['A', 'B'],
+                'sky130_fd_sc_hd__clkinv_2': ['A'],
+                'sky130_fd_sc_hd__clkbuf_4': ['A'],
+                'sky130_fd_sc_hd__dfbbp_1': ['D', 'CLK', 'SET_B', 'RESET_B'],
+            }
+            
+            # Define output pins for each cell type (to leave unconnected)
+            cell_type_outputs = {
+                'sky130_fd_sc_hd__nand2_2': 'Y',
+                'sky130_fd_sc_hd__or2_2': 'X',
+                'sky130_fd_sc_hd__and2_2': 'X',
+                'sky130_fd_sc_hd__clkinv_2': 'Y',
+                'sky130_fd_sc_hd__clkbuf_4': 'X',
+                'sky130_fd_sc_hd__dfbbp_1': None,  # Multiple outputs, leave all unconnected
+            }
+            
+            for tie_slot, assigned_cells in tie_cell_assignments.items():
+                tie_wire = tie_slot_to_wire[tie_slot]
+                for cell in assigned_cells:
+                    cell_type = cell['cell_type']
+                    slot_name = cell['slot_name']
+                    
+                    # Skip conb cells - they're tie cells, not logic cells
+                    if cell_type == 'sky130_fd_sc_hd__conb_1':
+                        continue
+                    
+                    # Skip if already instantiated in the logic/used cells section
+                    if slot_name in instantiated_slots:
+                        continue
+                    
+                    instantiated_slots.add(slot_name)
+                    input_pins = cell_type_inputs.get(cell_type, ['A'])
+                    
+                    f.write(f"    {cell_type} {slot_name} (\n")
+                    port_conns = []
+                    for pin in input_pins:
+                        port_conns.append(f"        .{pin}({tie_wire})")
+                    f.write(",\n".join(port_conns))
+                    f.write("\n    );\n\n")
+        
         f.write("endmodule\n")
     
     print(f"Generated Verilog netlist: {output_file}")
@@ -653,17 +947,53 @@ def save_placement_map(placement: Dict[str, Dict[str, Any]],
                      conb_slot: Optional[str],
                      output_file: Path,
                      design_name: str,
-                     cts_tree: Dict[str, Any] = None):
-    """Save updated placement map with CTS buffers and conb"""
+                     cts_tree: Dict[str, Any] = None,
+                     all_unused_cells: Dict[str, List[Dict[str, Any]]] = None,
+                     tie_cell_assignments: Dict[str, List[Dict[str, Any]]] = None):
+    """Save updated placement map with CTS buffers, ALL fabric cells (used and unused)"""
+    
+    # Build complete placement including unused cells
+    complete_placement = placement.copy()
+    
+    # Add unused cells with status="unused" and their tie cell assignment
+    unused_cell_count = 0
+    if tie_cell_assignments:
+        # Build reverse mapping: cell_slot -> tie_cell_slot
+        cell_to_tie = {}
+        for tie_slot, cells in tie_cell_assignments.items():
+            for cell in cells:
+                cell_to_tie[cell['slot_name']] = tie_slot
+        
+        # Add all unused cells to placement
+        if all_unused_cells:
+            for cell_type, cells in all_unused_cells.items():
+                for cell in cells:
+                    slot_name = cell['slot_name']
+                    # Skip if already in placement (e.g., used by CTS)
+                    if slot_name in complete_placement:
+                        continue
+                    complete_placement[slot_name] = {
+                        'slot_name': slot_name,
+                        'x': cell['x'],
+                        'y': cell['y'],
+                        'cell_type': cell_type,
+                        'status': 'unused',
+                        'tie_cell': cell_to_tie.get(slot_name)
+                    }
+                    unused_cell_count += 1
+    
     output_data = {
         'design_name': design_name,
-        'total_cells': len(placement) + len(cts_buffers) + (1 if conb_slot else 0),
-        'placement': placement.copy(),
+        'total_cells': len(complete_placement),
+        'used_cells': len(placement) + len(cts_buffers) + (1 if conb_slot else 0),
+        'unused_cells': unused_cell_count,
+        'placement': complete_placement,
         'cts_buffers': cts_buffers,
-        'conb_slot': conb_slot,
+        'conb_slots': list(tie_cell_assignments.keys()) if tie_cell_assignments else [],
         'metadata': {
             'has_cts': len(cts_buffers) > 0,
-            'has_tie_off': conb_slot is not None
+            'has_tie_off': tie_cell_assignments is not None and len(tie_cell_assignments) > 0,
+            'tie_cells_used': len(tie_cell_assignments) if tie_cell_assignments else 0
         }
     }
     
@@ -843,38 +1173,72 @@ def main():
                 'cell_type': buf_info['cell_type']
             }
     
-    # Step 4: Find unused conb for tie-low
-    print("\n=== Step 4: Finding tie-low cell ===")
-    conb_slot = find_unused_conb(fabric_cells_data, fabric_metadata, placement)
-    if conb_slot:
-        print(f"  Found conb_1: {conb_slot['slot_name']}")
-        placement['tie_low_conb'] = {
-            'slot_name': conb_slot['slot_name'],
-            'x': conb_slot['x'],
-            'y': conb_slot['y'],
-            'cell_type': 'sky130_fd_sc_hd__conb_1'
-        }
-    else:
-        print("  Warning: No unused conb_1 found")
+    # Step 4: Find ALL unused fabric cells
+    print("\n=== Step 4: Finding ALL unused fabric cells ===")
+    all_unused_cells = find_all_unused_fabric_cells(fabric_cells_data, fabric_metadata, placement)
     
-    # Step 5: Find unused inputs
-    print("\n=== Step 5: Finding unused inputs ===")
+    # Print summary by type
+    total_unused = 0
+    for cell_type, cells in all_unused_cells.items():
+        print(f"  {cell_type}: {len(cells)} unused")
+        total_unused += len(cells)
+    print(f"  TOTAL: {total_unused} unused fabric cells")
+    
+    # Step 5: Find ALL unused conb cells and distribute tie-offs
+    print("\n=== Step 5: Distributing tie cells for fanout balancing ===")
+    available_tie_cells = find_all_unused_conb_cells(fabric_cells_data, fabric_metadata, placement)
+    print(f"  Found {len(available_tie_cells)} unused conb_1 cells")
+    
+    # Get all unused logic cells (excluding conb cells which are the tie cells themselves)
+    unused_logic_cells = []
+    for cell_type, cells in all_unused_cells.items():
+        if cell_type != 'sky130_fd_sc_hd__conb_1':
+            unused_logic_cells.extend(cells)
+    
+    print(f"  Logic cells needing tie-off: {len(unused_logic_cells)}")
+    
+    # Assign logic cells to tie cells with fanout balancing
+    # Target ~50 inputs per tie cell for good fanout
+    max_fanout_per_tie = max(50, len(unused_logic_cells) // max(1, len(available_tie_cells)) + 10)
+    tie_cell_assignments = assign_cells_to_tie_cells(unused_logic_cells, available_tie_cells, max_fanout=max_fanout_per_tie)
+    
+    print(f"  Using {len(tie_cell_assignments)} tie cells")
+    
+    # Print fanout statistics
+    if tie_cell_assignments:
+        fanouts = [len(cells) for cells in tie_cell_assignments.values()]
+        print(f"  Fanout stats: min={min(fanouts)}, max={max(fanouts)}, avg={sum(fanouts)/len(fanouts):.1f}")
+    
+    # Keep backward compatibility with old conb_slot (use first tie cell)
+    conb_slot = None
+    if tie_cell_assignments:
+        first_tie_slot = next(iter(tie_cell_assignments.keys()))
+        # Find the tie cell info
+        for tc in available_tie_cells:
+            if tc['slot_name'] == first_tie_slot:
+                conb_slot = tc
+                break
+    
+    # Step 6: Find unused inputs in USED cells (for original design cells)
+    print("\n=== Step 6: Finding unused inputs in design cells ===")
     unused_inputs = find_unused_inputs(logical_db, placement, conb_slot) if conb_slot else []
-    print(f"  Found {len(unused_inputs)} unused inputs to tie off")
+    print(f"  Found {len(unused_inputs)} unused inputs in design cells to tie off")
     
-    # Step 6: Generate outputs
-    print("\n=== Step 6: Generating outputs ===")
+    # Step 7: Generate outputs
+    print("\n=== Step 7: Generating outputs ===")
     build_dir.mkdir(parents=True, exist_ok=True)
     
-    # Save updated placement map
-    placement_map_file = build_dir / f'{design_name}_placement.map'
+    # Save updated placement map (includes ALL fabric cells)
+    placement_map_file = build_dir / f'{design_name}.map'
     save_placement_map(
         placement,
         cts_tree.get('used_buffers', []),
         conb_slot['slot_name'] if conb_slot else None,
         placement_map_file,
         design_name,
-        cts_tree
+        cts_tree,
+        all_unused_cells,
+        tie_cell_assignments
     )
     
     # Generate final Verilog
@@ -896,7 +1260,9 @@ def main():
         logical_db,
         final_verilog_file,
         clock_net_id,
-        design_name
+        design_name,
+        tie_cell_assignments,
+        all_unused_cells
     )
     
     print("\n" + "="*80)
@@ -905,7 +1271,9 @@ def main():
     print(f"  Placement map: {placement_map_file}")
     print(f"  Final Verilog: {final_verilog_file}")
     print(f"  CTS buffers: {len(cts_tree.get('used_buffers', []))}")
-    print(f"  Tie-off inputs: {len(unused_inputs)}")
+    print(f"  Tie cells used: {len(tie_cell_assignments)}")
+    print(f"  Unused cells tied off: {len(unused_logic_cells)}")
+    print(f"  Total cells in map: {len(placement) + total_unused}")
     print("="*80)
 
 
