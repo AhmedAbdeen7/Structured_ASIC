@@ -1,0 +1,252 @@
+================================================================================
+HOT Simulated Annealing for z80
+Goal: Spread cells aggressively to ease routing congestion
+================================================================================
+
+Step 1: Running placer to get initial placement...
+================================================================================
+PLACER: I/O-Driven Seed & Grow Algorithm (OPTIMIZED)
+Design: z80
+================================================================================
+
+Loading fabric data...
+Loaded 158,760 fabric slots
+  Across 9 different cell types
+  Loading took 22.74s
+Loaded 122 I/O pins
+
+Loading design: z80
+  Design has 9144 cells
+  Design has 9346 nets
+  Loading took 0.08s
+
+Pre-computing neighbor relationships...
+  Built neighbor graph in 0.00s
+
+=== SEED PHASE: Placing I/O-connected cells ===
+Found 254 I/O-connected cells
+Pre-computing pin connections...
+  Pre-computed pin connections in 0.30s
+  Placed $auto$insbuf.cc:97:execute$164264 at T35Y29__R3_BUF_0 (980.66, 328.68)
+  Placed $abc$155330$auto$blifparse.cc:396:parse_blif$155483 at T8Y89__R3_NAND_0 (226.26, 981.48)
+  Placed $flatten\CPU.$auto$ff.cc:266:slice$139319 at T17Y0__R1_DFBBP_0 (489.84, 7.72)
+  Placed $flatten\CPU.$auto$ff.cc:266:slice$139294 at T18Y0__R1_DFBBP_0 (517.44, 7.72)
+  Placed $auto$insbuf.cc:97:execute$164278 at T28Y89__R3_BUF_0 (787.46, 981.48)
+  Placed $flatten\CPU.$auto$ff.cc:266:slice$139341 at T17Y0__R3_DFBBP_0 (489.84, 13.16)
+  Placed $auto$insbuf.cc:97:execute$164280 at T35Y89__R3_BUF_0 (980.66, 981.48)
+  Placed $flatten\CPU.$auto$ff.cc:266:slice$139251 at T18Y0__R3_DFBBP_0 (517.44, 13.16)
+  Placed $flatten\CPU.\uc.$auto$ff.cc:266:slice$47433 at T17Y1__R1_DFBBP_0 (489.84, 18.60)
+  Placed $auto$insbuf.cc:97:execute$164307 at T0Y50__R1_BUF_0 (11.90, 551.72)
+  Placed $abc$155330$auto$blifparse.cc:396:parse_blif$155712 at T15Y0__R0_OR_2 (442.46, 5.00)
+  Placed $auto$insbuf.cc:97:execute$164292 at T16Y0__R1_BUF_0 (453.50, 7.72)
+Seed phase complete: 254 cells placed in 11.73s
+
+=== GROW PHASE: Placing remaining cells ===
+Iteration 100: 8791 cells remaining
+Iteration 200: 8691 cells remaining
+Iteration 300: 8591 cells remaining
+Iteration 400: 8491 cells remaining
+Iteration 500: 8391 cells remaining
+Iteration 600: 8291 cells remaining
+Iteration 700: 8191 cells remaining
+Iteration 800: 8091 cells remaining
+Iteration 900: 7991 cells remaining
+Iteration 1000: 7891 cells remaining
+Iteration 1100: 7791 cells remaining
+Iteration 1200: 7691 cells remaining
+Iteration 1300: 7591 cells remaining
+Iteration 1400: 7491 cells remaining
+Iteration 1500: 7391 cells remaining
+Iteration 1600: 7291 cells remaining
+Iteration 1700: 7191 cells remaining
+Iteration 1800: 7091 cells remaining
+Iteration 1900: 6991 cells remaining
+Iteration 2000: 6891 cells remaining
+Iteration 2100: 6791 cells remaining
+Iteration 2200: 6691 cells remaining
+Iteration 2300: 6591 cells remaining
+Iteration 2400: 6491 cells remaining
+Iteration 2500: 6391 cells remaining
+Iteration 2600: 6291 cells remaining
+Iteration 2700: 6191 cells remaining
+Iteration 2800: 6091 cells remaining
+Iteration 2900: 5991 cells remaining
+Iteration 3000: 5891 cells remaining
+Iteration 3100: 5791 cells remaining
+Iteration 3200: 5691 cells remaining
+Iteration 3300: 5591 cells remaining
+Iteration 3400: 5491 cells remaining
+Iteration 3500: 5391 cells remaining
+Iteration 3600: 5291 cells remaining
+Iteration 3700: 5191 cells remaining
+Iteration 3800: 5091 cells remaining
+Iteration 3900: 4991 cells remaining
+Iteration 4000: 4891 cells remaining
+Iteration 4100: 4791 cells remaining
+Iteration 4200: 4691 cells remaining
+Iteration 4300: 4591 cells remaining
+Iteration 4400: 4491 cells remaining
+Iteration 4500: 4391 cells remaining
+Iteration 4600: 4291 cells remaining
+Iteration 4700: 4191 cells remaining
+Iteration 4800: 4091 cells remaining
+Iteration 4900: 3991 cells remaining
+Iteration 5000: 3891 cells remaining
+Iteration 5100: 3791 cells remaining
+Iteration 5200: 3691 cells remaining
+Iteration 5300: 3591 cells remaining
+Iteration 5400: 3491 cells remaining
+Iteration 5500: 3391 cells remaining
+Iteration 5600: 3291 cells remaining
+Iteration 5700: 3191 cells remaining
+Iteration 5800: 3091 cells remaining
+Iteration 5900: 2991 cells remaining
+Iteration 6000: 2891 cells remaining
+Iteration 6100: 2791 cells remaining
+Iteration 6200: 2691 cells remaining
+Iteration 6300: 2591 cells remaining
+Iteration 6400: 2491 cells remaining
+Iteration 6500: 2391 cells remaining
+Iteration 6600: 2291 cells remaining
+Iteration 6700: 2191 cells remaining
+Iteration 6800: 2091 cells remaining
+Iteration 6900: 1991 cells remaining
+Iteration 7000: 1891 cells remaining
+Iteration 7100: 1791 cells remaining
+Iteration 7200: 1691 cells remaining
+Iteration 7300: 1591 cells remaining
+Iteration 7400: 1491 cells remaining
+Iteration 7500: 1391 cells remaining
+Iteration 7600: 1291 cells remaining
+Iteration 7700: 1191 cells remaining
+Iteration 7800: 1091 cells remaining
+Iteration 7900: 991 cells remaining
+Iteration 8000: 891 cells remaining
+Iteration 8100: 791 cells remaining
+Iteration 8200: 691 cells remaining
+Iteration 8300: 591 cells remaining
+Iteration 8400: 491 cells remaining
+Iteration 8500: 391 cells remaining
+Iteration 8600: 291 cells remaining
+Iteration 8700: 191 cells remaining
+Iteration 8800: 91 cells remaining
+
+Grow phase complete: All cells placed in 34.14s
+
+================================================================================
+VERIFYING PLACEMENT
+================================================================================
+[PASS] Placement verification PASSED
+  All 9144 cells placed correctly
+  No duplicate slot assignments
+  All cell types match slot types
+
+--------------------------------------------------------------------------------
+PLACEMENT STATISTICS
+--------------------------------------------------------------------------------
+Design cells: 9,144
+Placed cells: 9,144
+Unplaced cells: 0
+Placement rate: 100.00%
+
+I/O Pin Assignment Verification:
+  I/O-connected cells: 254
+  I/O-connected cells placed: 254
+  I/O placement rate: 100.00%
+  Average distance to pin: 57.71 um
+  Max distance to pin: 126.42 um
+  Min distance to pin: 5.00 um
+
+Placement Quality:
+  Duplicate slot assignments: 0
+  Type mismatches: 0
+  Invalid slots: 0
+
+Cell Type Distribution:
+  sky130_fd_sc_hd__or2_2: 4,537 cells
+  sky130_fd_sc_hd__nand2_2: 3,356 cells
+  sky130_fd_sc_hd__clkinv_2: 1,011 cells
+  sky130_fd_sc_hd__dfbbp_1: 160 cells
+  sky130_fd_sc_hd__clkbuf_4: 77 cells
+  sky130_fd_sc_hd__conb_1: 3 cells
+
+Slot Utilization by Type:
+  sky130_fd_sc_hd__or2_2:
+    Used: 4,537 / 25,920 (17.50%)
+  sky130_fd_sc_hd__clkinv_2:
+    Used: 1,011 / 12,960 (7.80%)
+  sky130_fd_sc_hd__nand2_2:
+    Used: 3,356 / 48,600 (6.91%)
+  sky130_fd_sc_hd__dfbbp_1:
+    Used: 160 / 6,480 (2.47%)
+  sky130_fd_sc_hd__clkbuf_4:
+    Used: 77 / 9,720 (0.79%)
+  sky130_fd_sc_hd__conb_1:
+    Used: 3 / 9,720 (0.03%)
+  sky130_fd_sc_hd__tapvpwrvgnd_1:
+    Used: 0 / 25,920 (0.00%)
+  sky130_fd_sc_hd__decap_4:
+    Used: 0 / 12,960 (0.00%)
+  sky130_fd_sc_hd__decap_3:
+    Used: 0 / 6,480 (0.00%)
+Placement saved to: build\z80\z80_placement.map
+
+================================================================================
+PLACEMENT COMPLETE - SUCCESS CONFIRMATION
+================================================================================
+[OK] Total cells placed: 9,144 / 9,144
+[OK] I/O cells placed: 254 / 254
+[OK] Duplicate slots: 0
+[OK] Type mismatches: 0
+[OK] Invalid slots: 0
+[OK] Total time: 84.88s (1.41 minutes)
+[OK] Average time per cell: 9.28ms
+[OK] Placement file: build\z80\z80_placement.map
+
+[SUCCESS] All verification checks passed! Placement is correct and complete.
+================================================================================
+  Loaded 9144 placed cells
+
+Step 2: Parsing design netlist...
+  Built connectivity for 9144 cells
+
+Step 3: Loading fabric constraints...
+  Loaded 158760 slot positions
+
+Initial HPWL: 1,191,304.84 um (1191.30 mm)
+
+Step 4: Running HOT simulated annealing...
+  Parameters:
+    T_initial: 50,000,000 (extreme hot for maximum spreading)
+    T_final:   0.001
+    alpha:     0.99
+    This will take ~15-20 minutes...
+
+  Spatial grid: 50x50 (optimized cell selection)
+
+Simulated Annealing Parameters:
+  T_initial: 50000000.00
+  T_final: 0.00
+  alpha (cooling rate): 0.990
+  moves_per_temp (N): 1828
+  P_refine: 70.0% (local swaps)
+  P_explore: 30.0% (windowed swaps)
+  W_initial (explore window): 494.50 um (50.0% of die)
+  D_refine (refine distance): 50.00 um (5.1% of die)
+  beta (window cooling): 1.00
+  Window decay: W = W_initial * (T/T_initial)^1.0
+
+  Iteration  500 | Temperature: 328524.15 | Explore Window:   24.7 um | Progress:  20.4%  Iteration 1000 | Temperature:  2158.56 | Explore Window:   24.7 um | Progress:  40.8%  Iteration 1500 | Temperature:    14.18 | Explore Window:   24.7 um | Progress:  61.2%  Iteration 2000 | Temperature:     0.09 | Explore Window:   24.7 um | Progress:  81.6%  Iteration 2452 | Temperature:     0.00 | Explore Window:   24.7 um | Progress: 100.0%
+
+================================================================================
+SA Optimization Results:
+================================================================================
+  Initial HPWL:    1,191,304.84 um  (1191.30 mm)
+  Final HPWL:      1,199,048.90 um  (1199.05 mm)
+  Improvement:           -0.65%
+  Wire saved:         -7,744.06 um
+================================================================================
+
+Saved optimized placement to: build\z80\z80_simulated_annealing_placement.json
+
+HOT SA complete.

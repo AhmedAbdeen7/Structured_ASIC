@@ -33,105 +33,6 @@ from parse_design import (
 )
 
 
-class EcoReporter:
-    """
-    Captures and reports ECO actions in a detailed format.
-    """
-    def __init__(self, design_name: str):
-        self.design_name = design_name
-        self.dead_instance_records = []
-        self.tie_off_records = []
-        self.unused_instances_count = 0
-        
-    def log_dead_removal(self, cell_name: str, cell_obj: Any, original_drivers: List[str]):
-        """
-        Log the removal of a dead logic instance.
-        """
-        # Reconstruct logical DB entry format
-        db_entry = {
-            "attrs": {
-                "is_buffer": "buf" in cell_obj.cell_type or "inv" in cell_obj.cell_type,
-                "is_seq": "dff" in cell_obj.cell_type
-            },
-            "params": {},
-            "pins": cell_obj.connections,
-            "type": cell_obj.cell_type
-        }
-        
-        self.dead_instance_records.append({
-            "instance": cell_name,
-            "db_entry": db_entry,
-            "original_drivers": original_drivers
-        })
-        self.unused_instances_count += 1
-        
-    def log_tie_off(self, cell_name: str, port_name: str, conb_slot: str, tie_value: str = 'LO', net_id: Any = None):
-        """
-        Log a tie-off action.
-        """
-        self.tie_off_records.append({
-            "cell_name": cell_name,
-            "port_name": port_name,
-            "conb_slot": conb_slot,
-            "tie_value": tie_value,
-            "net_id": net_id
-        })
-
-    def generate_report(self, output_path: Path):
-        """
-        Generate the report file.
-        """
-        with open(output_path, 'w') as f:
-            f.write(f"[ECO REPORT] Design: {self.design_name}\n")
-            f.write(f"[ECO REPORT] Number of ECO-unused instances: {self.unused_instances_count}\n")
-            f.write(f"[ECO REPORT] Number of tied-off inputs: {len(self.tie_off_records)}\n\n")
-            
-            # Report dead instances
-            if self.dead_instance_records:
-                f.write("=== DEAD LOGIC REMOVAL ===\n\n")
-                for record in self.dead_instance_records:
-                    f.write("=" * 80 + "\n")
-                    f.write(f"Instance: {record['instance']}\n")
-                    f.write("  [Logical DB entry]\n")
-                    f.write(json.dumps(record['db_entry'], indent=4) + "\n\n")
-                    
-                    f.write("  [Netlist graph connectivity]\n")
-                    f.write("    Original fanout (inst -> sinks): []\n") # Dead logic has no load (or only dead loads)
-                    f.write("    New fanout      (inst -> sinks): []\n")
-                    f.write(f"    Original drivers (-> inst):      {record['original_drivers']}\n")
-                    f.write("    New drivers      (-> inst):      []\n")
-                    f.write("    ECO action: Instance removed from design (dead logic).\n\n")
-
-            # Report tie-offs
-            if self.tie_off_records:
-                f.write("=== INPUT TIE-OFFS ===\n\n")
-                for record in self.tie_off_records:
-                    f.write("=" * 80 + "\n")
-                    f.write(f"Instance: {record['cell_name']}\n")
-                    f.write(f"  Port: {record['port_name']}\n")
-                    f.write("  [Netlist graph connectivity]\n")
-                    f.write(f"    Original driver: None (Floating input)\n")
-                    f.write(f"    New driver:      {record['conb_slot']} (tie-{record['tie_value'].lower()})\n")
-                    f.write(f"    ECO action: Input port '{record['port_name']}' tied to '{record['conb_slot']}' ({record['tie_value']}).\n\n")
-
-def get_cell_drivers(cell_name: str, logical_db: LogicalDb) -> List[str]:
-    """
-    Helper to find the drivers of a cell's inputs.
-    """
-    drivers = []
-    cell = logical_db.cells.get(cell_name)
-    if not cell:
-        return []
-        
-    input_ports = get_cell_input_port_to_nets(cell_name, logical_db)
-    for port, net_ids in input_ports.items():
-        for net_id in net_ids:
-            net = logical_db.nets.get(net_id)
-            if net and net.driver:
-                drivers.append(net.driver[0])
-    return drivers
-
-
 def load_yaml(file_path: Path) -> Dict[str, Any]:
     """Load a YAML file"""
     try:
@@ -146,32 +47,15 @@ def load_yaml(file_path: Path) -> Dict[str, Any]:
 
 
 def load_placement(placement_file: Path) -> Dict[str, Dict[str, Any]]:
-    """Load placement from JSON file or plain text .map file"""
+    """Load placement from JSON file"""
     if not placement_file.exists():
         print(f"Error: Placement file not found: {placement_file}", file=sys.stderr)
         sys.exit(1)
     
-    # Check if it's a plain text .map file (format: logical -> physical)
-    if placement_file.suffix == '.map':
-        # Try to read as plain text first
-        try:
-            with open(placement_file, 'r') as f:
-                first_line = f.readline().strip()
-                if first_line.startswith('#') or '->' in first_line:
-                    # Plain text .map format
-                    return load_placement_map_text(placement_file)
-        except:
-            pass
+    with open(placement_file, 'r') as f:
+        data = json.load(f)
     
-    # Try JSON format
-    try:
-        with open(placement_file, 'r') as f:
-            data = json.load(f)
-    except json.JSONDecodeError:
-        # Not JSON, try plain text
-        return load_placement_map_text(placement_file)
-    
-    # Handle different JSON placement file formats
+    # Handle different placement file formats
     if 'placement' in data:
         # Format from placer.py: {placement: {...}}
         placement = data['placement']
@@ -211,68 +95,6 @@ def load_placement(placement_file: Path) -> Dict[str, Dict[str, Any]]:
     return converted_placement
 
 
-def load_placement_map_text(map_file: Path) -> Dict[str, Dict[str, Any]]:
-    """
-    Load placement from plain text .map file format: logical_instance_name -> physical_slot_name
-    
-    This function needs to reconstruct placement info from slot names by looking up
-    slot coordinates from fabric data. For now, it loads from JSON if available,
-    otherwise returns minimal placement info.
-    """
-    placement = {}
-    
-    # Load fabric data to get slot positions
-    fabric_dir = Path('fabric')
-    fabric_cells_path = fabric_dir / 'fabric_cells.yaml'
-    
-    slot_positions = {}
-    if fabric_cells_path.exists():
-        try:
-            fabric_cells_data = load_yaml(fabric_cells_path)
-            if 'fabric_cells_by_tile' in fabric_cells_data:
-                data = fabric_cells_data['fabric_cells_by_tile']
-            else:
-                data = fabric_cells_data
-            
-            tiles = data.get('tiles', {})
-            for tile_name, tile_data in tiles.items():
-                cells = tile_data.get('cells', [])
-                for cell in cells:
-                    cell_name = cell.get('name', '')
-                    x = cell.get('x', 0.0)
-                    y = cell.get('y', 0.0)
-                    slot_positions[cell_name] = (x, y)
-        except Exception as e:
-            print(f"Warning: Could not load fabric slot positions: {e}")
-    
-    # Read .map file
-    with open(map_file, 'r') as f:
-        for line in f:
-            line = line.strip()
-            # Skip comments and empty lines
-            if not line or line.startswith('#'):
-                continue
-            
-            # Parse: logical_name -> physical_slot_name
-            if '->' in line:
-                parts = line.split('->', 1)
-                if len(parts) == 2:
-                    logical_name = parts[0].strip()
-                    physical_slot = parts[1].strip()
-                    
-                    # Get position from fabric data if available
-                    x, y = slot_positions.get(physical_slot, (0.0, 0.0))
-                    
-                    placement[logical_name] = {
-                        'slot_name': physical_slot,
-                        'x': x,
-                        'y': y,
-                        'cell_type': None  # Will be filled from logical_db
-                    }
-    
-    return placement
-
-
 def find_dff_sinks(logical_db: LogicalDb, placement: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
     Find all placed DFF cells (sinks) that need clock.
@@ -298,22 +120,6 @@ def find_dff_sinks(logical_db: LogicalDb, placement: Dict[str, Dict[str, Any]]) 
                 })
     
     return dff_sinks
-
-
-def get_tie_value(cell_type: str) -> str:
-    """
-    Determine if input should be tied HI or LO based on cell logic.
-    Returns 'HI' or 'LO'.
-    """
-    ct = cell_type.lower()
-    # AND/NAND: unused inputs tied high to enable other inputs
-    if 'nand' in ct or 'and' in ct:
-        return 'HI'
-    # OR/NOR: unused inputs tied low to enable other inputs
-    if 'nor' in ct or 'or' in ct:
-        return 'LO'
-    # Default (buffers, inverters, etc): tie low
-    return 'LO'
 
 
 def find_unused_buffers(fabric_cells_data: Dict[str, Any],
@@ -382,13 +188,13 @@ def find_unused_buffers(fabric_cells_data: Dict[str, Any],
     return unused_buffers
 
 
-def find_unused_conbs(fabric_cells_data: Dict[str, Any],
-                      fabric_metadata: Dict[str, Any],
-                      placement: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+def find_unused_conb(fabric_cells_data: Dict[str, Any],
+                     fabric_metadata: Dict[str, Any],
+                     placement: Dict[str, Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """
-    Find all unused conb_1 cells for tie-low.
+    Find one unused conb_1 cell for tie-low.
     
-    Returns: List of {slot_name, x, y}
+    Returns: {slot_name, x, y} or None
     """
     # Handle nested YAML structure
     if 'fabric_cells_by_tile' in fabric_cells_data:
@@ -410,9 +216,7 @@ def find_unused_conbs(fabric_cells_data: Dict[str, Any],
     # Get set of used slot names
     used_slots = {place_info.get('slot_name') for place_info in placement.values()}
     
-    unused_conbs = []
-    
-    # Find all unused conb_1s
+    # Find first unused conb_1
     for tile_name, tile_data in tiles.items():
         cells = tile_data.get('cells', [])
         for cell in cells:
@@ -428,55 +232,214 @@ def find_unused_conbs(fabric_cells_data: Dict[str, Any],
             
             cell_type = template_map.get(template_name, '')
             
-            if 'conb' in cell_type:
-                unused_conbs.append({
+            if cell_type == 'sky130_fd_sc_hd__conb_1':
+                return {
+                    'slot_name': cell_name,
+                    'x': cell.get('x', 0.0),
+                    'y': cell.get('y', 0.0)
+                }
+    
+    return None
+
+
+def find_all_unused_fabric_cells(fabric_cells_data: Dict[str, Any],
+                                  fabric_metadata: Dict[str, Any],
+                                  placement: Dict[str, Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Find ALL unused fabric cells, grouped by cell type.
+    
+    Returns: {cell_type: [{slot_name, x, y, cell_type}, ...]}
+    
+    This finds all cells in the fabric that are NOT used by the design,
+    including logic cells (NAND, OR, AND, INV), buffers, DFFs, and tie cells.
+    """
+    # Handle nested YAML structure
+    if 'fabric_cells_by_tile' in fabric_cells_data:
+        data = fabric_cells_data['fabric_cells_by_tile']
+    else:
+        data = fabric_cells_data
+    
+    tiles = data.get('tiles', {})
+    tile_definition = fabric_metadata.get('tile_definition', {})
+    
+    # Build template to cell type map
+    template_map = {}
+    for cell_template in tile_definition.get('cells', []):
+        template_name = cell_template.get('template_name', '')
+        cell_type = cell_template.get('cell_type', '')
+        if template_name and cell_type:
+            template_map[template_name] = cell_type
+    
+    # Get set of used slot names
+    used_slots = {place_info.get('slot_name') for place_info in placement.values()}
+    
+    # Cell types that need tie-off (have inputs that can float)
+    # Exclude TAP, DECAP, FILL - they don't have logic inputs
+    logic_cell_types = {
+        'sky130_fd_sc_hd__nand2_2',
+        'sky130_fd_sc_hd__or2_2',
+        'sky130_fd_sc_hd__and2_2',
+        'sky130_fd_sc_hd__clkinv_2',
+        'sky130_fd_sc_hd__clkbuf_4',
+        'sky130_fd_sc_hd__dfbbp_1',
+        'sky130_fd_sc_hd__conb_1',  # Include conb for tracking
+    }
+    
+    unused_cells = {}  # {cell_type: [cells]}
+    
+    for tile_name, tile_data in tiles.items():
+        cells = tile_data.get('cells', [])
+        for cell in cells:
+            cell_name = cell.get('name', '')
+            
+            # Skip if already used
+            if cell_name in used_slots:
+                continue
+            
+            # Extract template name
+            if '__' in cell_name:
+                template_name = cell_name.split('__', 1)[1]
+            else:
+                template_name = cell_name
+            
+            # Get cell type
+            cell_type = template_map.get(template_name, '')
+            
+            # Only include logic cells that need tie-off
+            if cell_type in logic_cell_types:
+                if cell_type not in unused_cells:
+                    unused_cells[cell_type] = []
+                unused_cells[cell_type].append({
                     'slot_name': cell_name,
                     'x': cell.get('x', 0.0),
                     'y': cell.get('y', 0.0),
                     'cell_type': cell_type
                 })
     
-    return unused_conbs
+    return unused_cells
 
 
-def assign_tie_offs(unused_inputs: List[Dict[str, Any]],
-                   available_conbs: List[Dict[str, Any]],
-                   placement: Dict[str, Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], Set[str]]:
+def find_all_unused_conb_cells(fabric_cells_data: Dict[str, Any],
+                                fabric_metadata: Dict[str, Any],
+                                placement: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
-    Assign each unused input to the nearest available conb cell.
+    Find ALL unused conb_1 cells for distributing tie-off fanout.
     
-    Returns:
-        - List of unused inputs with added 'conb_slot' and 'tie_value' fields
-        - Set of used conb slot names
+    Returns: List of {slot_name, x, y, cell_type}
     """
-    if not available_conbs:
-        return unused_inputs, set()
-        
-    used_conbs = set()
+    # Handle nested YAML structure
+    if 'fabric_cells_by_tile' in fabric_cells_data:
+        data = fabric_cells_data['fabric_cells_by_tile']
+    else:
+        data = fabric_cells_data
     
-    for input_info in unused_inputs:
-        cell_name = input_info['cell_name']
-        if cell_name not in placement:
-            continue
+    tiles = data.get('tiles', {})
+    tile_definition = fabric_metadata.get('tile_definition', {})
+    
+    # Build template to cell type map
+    template_map = {}
+    for cell_template in tile_definition.get('cells', []):
+        template_name = cell_template.get('template_name', '')
+        cell_type = cell_template.get('cell_type', '')
+        if template_name and cell_type:
+            template_map[template_name] = cell_type
+    
+    # Get set of used slot names
+    used_slots = {place_info.get('slot_name') for place_info in placement.values()}
+    
+    unused_conb = []
+    
+    for tile_name, tile_data in tiles.items():
+        cells = tile_data.get('cells', [])
+        for cell in cells:
+            cell_name = cell.get('name', '')
             
-        # Get target location
-        target_x = placement[cell_name]['x']
-        target_y = placement[cell_name]['y']
+            if cell_name in used_slots:
+                continue
+            
+            if '__' in cell_name:
+                template_name = cell_name.split('__', 1)[1]
+            else:
+                template_name = cell_name
+            
+            cell_type = template_map.get(template_name, '')
+            
+            if cell_type == 'sky130_fd_sc_hd__conb_1':
+                unused_conb.append({
+                    'slot_name': cell_name,
+                    'x': cell.get('x', 0.0),
+                    'y': cell.get('y', 0.0),
+                    'cell_type': cell_type
+                })
+    
+    return unused_conb
+
+
+def assign_cells_to_tie_cells(unused_logic_cells: List[Dict[str, Any]],
+                               available_tie_cells: List[Dict[str, Any]],
+                               max_fanout: int = 100) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Assign unused logic cells to tie cells, balancing fanout.
+    
+    Uses a nearest-neighbor approach with fanout limiting to ensure:
+    1. Each cell connects to its nearest available tie cell
+    2. No tie cell has more than max_fanout connections
+    
+    Args:
+        unused_logic_cells: List of unused cells needing tie-off
+        available_tie_cells: List of available conb_1 cells
+        max_fanout: Maximum number of inputs per tie cell
         
-        # Find nearest conb
-        nearest_conb = find_nearest_buffer(target_x, target_y, available_conbs)
+    Returns: {tie_cell_slot_name: [assigned cells]}
+    """
+    if not available_tie_cells:
+        return {}
+    
+    if not unused_logic_cells:
+        return {}
+    
+    # Initialize assignment dict and fanout counters
+    assignments = {tc['slot_name']: [] for tc in available_tie_cells}
+    tie_cell_map = {tc['slot_name']: tc for tc in available_tie_cells}
+    fanout_count = {tc['slot_name']: 0 for tc in available_tie_cells}
+    
+    # Sort cells by position to improve locality
+    unused_logic_cells_sorted = sorted(unused_logic_cells, key=lambda c: (c['x'], c['y']))
+    
+    for cell in unused_logic_cells_sorted:
+        cell_x, cell_y = cell['x'], cell['y']
         
-        if nearest_conb:
-            conb_slot = nearest_conb['slot_name']
-            input_info['conb_slot'] = conb_slot
+        # Find nearest tie cell that isn't at max fanout
+        best_tie = None
+        best_dist = float('inf')
+        
+        for tc_slot, tc in tie_cell_map.items():
+            if fanout_count[tc_slot] >= max_fanout:
+                continue
             
-            # Determine tie value (HI/LO)
-            tie_value = get_tie_value(input_info.get('cell_type', ''))
-            input_info['tie_value'] = tie_value
+            dx = tc['x'] - cell_x
+            dy = tc['y'] - cell_y
+            dist = math.sqrt(dx*dx + dy*dy)
             
-            used_conbs.add(conb_slot)
-            
-    return unused_inputs, used_conbs
+            if dist < best_dist:
+                best_dist = dist
+                best_tie = tc_slot
+        
+        if best_tie is None:
+            # All tie cells at max fanout, find any with space or use first
+            # Increase limit for this cell
+            for tc_slot in tie_cell_map:
+                best_tie = tc_slot
+                break
+        
+        if best_tie:
+            assignments[best_tie].append(cell)
+            fanout_count[best_tie] += 1
+    
+    # Filter out tie cells with no assignments
+    assignments = {k: v for k, v in assignments.items() if v}
+    
+    return assignments
 
 
 def calculate_center(positions: List[Tuple[float, float]]) -> Tuple[float, float]:
@@ -595,7 +558,8 @@ def build_htree_cts(dff_sinks: List[Dict[str, Any]],
 
 
 def find_unused_inputs(logical_db: LogicalDb,
-                       placement: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+                       placement: Dict[str, Dict[str, Any]],
+                       conb_slot: Dict[str, Any]) -> List[Dict[str, Any]]:
     """
     Find all unused logic cell inputs that need to be tied off.
     
@@ -641,119 +605,29 @@ def find_unused_inputs(logical_db: LogicalDb,
                 unused_inputs.append({
                     'cell_name': cell_name,
                     'port_name': port_name,
-                    'net_id': net_ids[0] if net_ids else None,
-                    'cell_type': cell.cell_type
+                    'net_id': net_ids[0] if net_ids else None
                 })
     
     return unused_inputs
 
 
-def load_pins(pins_file: Path) -> Dict[str, str]:
-    """
-    Load pin definitions and return map of pin_name -> direction.
-    """
-    if not pins_file.exists():
-        print(f"Error: Pins file not found: {pins_file}", file=sys.stderr)
-        return {}
-        
-    try:
-        data = load_yaml(pins_file)
-        pins_map = {}
-        if 'pin_placement' in data and 'pins' in data['pin_placement']:
-            for pin in data['pin_placement']['pins']:
-                name = pin.get('name')
-                direction = pin.get('direction')
-                if name and direction:
-                    pins_map[name] = direction
-        return pins_map
-    except Exception as e:
-        print(f"Warning: Could not load pins: {e}")
-        return {}
-
-
-def find_dead_cells(logical_db: LogicalDb, placement: Dict[str, Any], valid_outputs: Set[str] = None) -> List[str]:
-    """
-    Find cells that drive nothing (dead logic).
-    
-    Args:
-        logical_db: The logical database
-        placement: The current placement
-        valid_outputs: Optional set of valid top-level output port names. 
-                      If provided, top-level loads are only valid if they are in this set.
-    """
-    dead_cells = []
-    
-    # Exclude these types from being considered "dead" even if they have no output loads
-    # DFFs are state elements, usually considered valid sinks
-    keep_types = {
-        'sky130_fd_sc_hd__dfbbp_1',
-    }
-    
-    for cell_name, cell in logical_db.cells.items():
-        if cell_name not in placement:
-            continue
-            
-        if cell.cell_type in keep_types:
-            continue
-            
-        # Check if cell drives anything
-        drives_something = False
-        has_outputs = False
-        
-        # Iterate over cell connections to find driven nets
-        for port_name, net_ids in cell.connections.items():
-            for net_id in net_ids:
-                net = logical_db.nets.get(net_id)
-                # Check if this cell drives this net
-                if net and net.driver and net.driver[0] == cell_name:
-                    has_outputs = True
-                    
-                    # Check loads
-                    for load in net.loads:
-                        load_cell = load[0]
-                        load_port = load[1]
-                        
-                        # If it drives top_level, it's used
-                        if load_cell == 'top_level':
-                            # If we have valid_outputs restriction, check it
-                            if valid_outputs is not None:
-                                if load_port in valid_outputs:
-                                    drives_something = True
-                                    break
-                            else:
-                                drives_something = True
-                                break
-                        
-                        # If it drives a placed cell, it's used
-                        if load_cell in placement:
-                            drives_something = True
-                            break
-                
-                if drives_something:
-                    break
-            if drives_something:
-                break
-        
-        # If no output ports/nets found, assume it's valid/used (e.g. terminator or special cell)
-        if not has_outputs:
-            drives_something = True
-        
-        if not drives_something:
-            dead_cells.append(cell_name)
-            
-    return dead_cells
-
-
 def generate_verilog_netlist(design_data: Dict[str, Any],
                             placement: Dict[str, Dict[str, Any]],
                             cts_tree: Dict[str, Any],
-                            used_conb_slots: Set[str],
+                            conb_slot: Optional[Dict[str, Any]],
                             unused_inputs: List[Dict[str, Any]],
                             logical_db: LogicalDb,
                             output_file: Path,
-                            clock_net_id: int):
+                            clock_net_id: int,
+                            design_name: str = None,
+                            tie_cell_assignments: Dict[str, List[Dict[str, Any]]] = None,
+                            all_unused_cells: Dict[str, List[Dict[str, Any]]] = None):
     """
-    Generate final Verilog netlist with CTS and tie-offs.
+    Generate final Verilog netlist with CTS, tie-offs, and ALL unused fabric cells.
+    
+    Args:
+        tie_cell_assignments: {tie_cell_slot_name: [cells to tie to this cell]}
+        all_unused_cells: {cell_type: [unused cells]} - for including in placement
     """
     top_module = design_data['modules']['sasic_top']
     
@@ -769,23 +643,21 @@ def generate_verilog_netlist(design_data: Dict[str, Any],
         buf_logical_name = f"cts_buf_{buf_slot}"
         cell_to_slot[buf_logical_name] = buf_slot
     
-    # Add conbs to mapping
-    for slot in used_conb_slots:
-        conb_logical_name = f"tie_low_{slot}"
-        cell_to_slot[conb_logical_name] = slot
-    
-    # Build lookup for tie-offs
-    # (cell_name, port_name) -> (conb_slot, tie_value)
-    tie_off_map = {}
-    for u in unused_inputs:
-        if 'conb_slot' in u:
-            tie_off_map[(u['cell_name'], u['port_name'])] = (u['conb_slot'], u.get('tie_value', 'LO'))
+    # Add conb to mapping
+    if conb_slot:
+        conb_logical_name = "tie_low_conb"
+        cell_to_slot[conb_logical_name] = conb_slot['slot_name']
     
     # Start writing Verilog
     with open(output_file, 'w') as f:
         f.write("// Generated by eco_generator.py\n")
         f.write("// Final netlist with CTS and power-down tie-offs\n\n")
-        f.write(f"module {top_module.get('attributes', {}).get('top', 'sasic_top')} (\n")
+        # Use design_name as module name to match DEF DESIGN name
+        # If design name starts with a number, prefix with "top_" (Verilog requires identifiers to start with letter/underscore)
+        module_name = design_name if design_name else top_module.get('attributes', {}).get('top', 'sasic_top')
+        if module_name and module_name[0].isdigit():
+            module_name = f"top_{module_name}"
+        f.write(f"module {module_name} (\n")
         
         # Write ports
         ports = top_module.get('ports', {})
@@ -823,29 +695,16 @@ def generate_verilog_netlist(design_data: Dict[str, Any],
             f.write(f"    wire net_{net_id};\n")
         f.write("\n")
         
-        # Write tie-off wires
-        if used_conb_slots:
-            f.write("    // Tie-off wires\n")
-            for slot in sorted(list(used_conb_slots)):
-                f.write(f"    wire tie_low_{slot};\n")
-                f.write(f"    wire tie_high_{slot};\n")
-            f.write("\n")
+        # Write tie-low wire
+        if conb_slot:
+            f.write("    wire tie_low;\n\n")
         
-        # Write conb instantiations
-        if used_conb_slots:
-            f.write(f"    // Tie-off cells\n")
-            for slot in sorted(list(used_conb_slots)):
-                # Look up cell type from placement if available, else default
-                conb_logical = f"tie_low_{slot}"
-                cell_type = 'sky130_fd_sc_hd__conb_1'
-                if conb_logical in placement:
-                    cell_type = placement[conb_logical].get('cell_type', cell_type)
-                    
-                f.write(f"    {cell_type} {slot} (\n")
-                f.write(f"        .LO(tie_low_{slot}),\n")
-                f.write(f"        .HI(tie_high_{slot})\n")
-                f.write(f"    );\n")
-            f.write("\n")
+        # Write conb instantiation
+        if conb_slot:
+            f.write(f"    // Tie-low cell\n")
+            f.write(f"    sky130_fd_sc_hd__conb_1 {conb_slot['slot_name']} (\n")
+            f.write(f"        .LO(tie_low)\n")
+            f.write(f"    );\n\n")
         
         # Write CTS buffer instantiations with proper wiring
         # Initialize dff_to_clock_wire outside the if block so it's accessible later
@@ -879,10 +738,17 @@ def generate_verilog_netlist(design_data: Dict[str, Any],
                     cell_type = buf_info['cell_type']
                     output_wire = buffer_wires[buf_slot]
                     
+                    # Determine output pin name based on cell type
+                    # Buffers (buf_*, clkbuf_*) use .X(), Inverters (inv_*, clkinv_*) use .Y()
+                    if 'inv' in cell_type:
+                        output_pin = 'Y'
+                    else:
+                        output_pin = 'X'
+                    
                     # Write buffer instantiation
                     f.write(f"    {cell_type} {buf_slot} (\n")
                     f.write(f"        .A({parent_wire_name}),\n")
-                    f.write(f"        .Y({output_wire})\n")
+                    f.write(f"        .{output_pin}({output_wire})\n")
                     f.write(f"    );\n")
                     
                     # Recursively connect to children
@@ -932,7 +798,9 @@ def generate_verilog_netlist(design_data: Dict[str, Any],
                 continue
             
             slot_name = cell_to_slot.get(cell_name, cell_name)
-            cell_type = cell.cell_type
+            # CRITICAL: Use the SLOT's cell_type, not the logical cell's type!
+            # The placement contains the actual physical slot type
+            cell_type = placement[cell_name]['cell_type']
             connections = cell.connections
             
             f.write(f"    {cell_type} {slot_name} (\n")
@@ -945,33 +813,129 @@ def generate_verilog_netlist(design_data: Dict[str, Any],
                 
                 net_id = net_ids[0]  # Use first net
                 
+                # Fix output pin name for sky130 cells:
+                # Buffers use .X(), everything else uses .Y()
+                actual_port_name = port_name
+                if port_name == 'Y':
+                    # Check if this is a buffer cell (output should be X, not Y)
+                    if 'buf' in cell_type and 'inv' not in cell_type:
+                        actual_port_name = 'X'
+                
                 # Check if this is a DFF CLK port that should connect to CTS
                 is_clk_port = (cell.cell_type == 'sky130_fd_sc_hd__dfbbp_1' and 
                              port_name == 'CLK')
                 
                 # Check if this input should be tied off
-                tie_info = tie_off_map.get((cell_name, port_name))
+                is_tied_off = False
+                for unused in unused_inputs:
+                    if unused['cell_name'] == cell_name and unused['port_name'] == port_name:
+                        is_tied_off = True
+                        break
                 
-                if tie_info:
-                    conb_slot, tie_val = tie_info
-                    if tie_val == 'HI':
-                        port_conns.append(f"        .{port_name}(tie_high_{conb_slot})")
-                    else:
-                        port_conns.append(f"        .{port_name}(tie_low_{conb_slot})")
+                if is_tied_off and conb_slot:
+                    port_conns.append(f"        .{actual_port_name}(tie_low)")
                 elif is_clk_port and cts_tree.get('tree'):
                     # Connect DFF CLK to clock tree wire
                     # Check if we have a mapping, otherwise use root clock
                     if 'dff_to_clock_wire' in locals() and cell_name in dff_to_clock_wire:
                         clock_wire = dff_to_clock_wire[cell_name]
-                        port_conns.append(f"        .{port_name}({clock_wire})")
+                        port_conns.append(f"        .{actual_port_name}({clock_wire})")
                     else:
                         # Fallback: connect to root clock
-                        port_conns.append(f"        .{port_name}(net_{clock_net_id})")
+                        port_conns.append(f"        .{actual_port_name}(net_{clock_net_id})")
                 else:
-                    port_conns.append(f"        .{port_name}(net_{net_id})")
+                    port_conns.append(f"        .{actual_port_name}(net_{net_id})")
             
             f.write(",\n".join(port_conns))
             f.write("\n    );\n\n")
+        
+        # Track which slots have been instantiated (to avoid duplicates)
+        instantiated_slots = set()
+        for cell_name, place_info in placement.items():
+            slot_name = place_info.get('slot_name', cell_name)
+            instantiated_slots.add(slot_name)
+        
+        # Also add the old tie-low conb_slot if it was instantiated earlier
+        if conb_slot:
+            instantiated_slots.add(conb_slot['slot_name'])
+        
+        # ============================================================
+        # Write ALL UNUSED fabric cells with inputs tied off
+        # ============================================================
+        if tie_cell_assignments:
+            f.write("    // ============================================\n")
+            f.write("    // UNUSED FABRIC CELLS - Power-down tie-off\n")
+            f.write("    // ============================================\n\n")
+            
+            # First, declare wires for each tie cell output
+            f.write("    // Tie cell output wires\n")
+            for i, tie_slot in enumerate(tie_cell_assignments.keys()):
+                f.write(f"    wire tie_low_{i};\n")
+            f.write("\n")
+            
+            # Instantiate all tie cells (conb_1) - SKIP if already instantiated
+            f.write("    // Tie cells (conb_1) - distributed for fanout balancing\n")
+            tie_slot_to_wire = {}
+            for i, tie_slot in enumerate(tie_cell_assignments.keys()):
+                tie_wire = f"tie_low_{i}"
+                tie_slot_to_wire[tie_slot] = tie_wire
+                
+                # Skip if already instantiated in the logic cells section
+                if tie_slot in instantiated_slots:
+                    f.write(f"    // {tie_slot} already instantiated above\n")
+                    continue
+                
+                instantiated_slots.add(tie_slot)
+                f.write(f"    sky130_fd_sc_hd__conb_1 {tie_slot} (\n")
+                f.write(f"        .LO({tie_wire})\n")
+                f.write(f"    );\n\n")
+            
+            # Now instantiate all unused cells with inputs tied to their assigned tie cell
+            f.write("    // Unused logic cells with inputs tied low\n")
+            
+            # Define input pins for each cell type
+            cell_type_inputs = {
+                'sky130_fd_sc_hd__nand2_2': ['A', 'B'],
+                'sky130_fd_sc_hd__or2_2': ['A', 'B'],
+                'sky130_fd_sc_hd__and2_2': ['A', 'B'],
+                'sky130_fd_sc_hd__clkinv_2': ['A'],
+                'sky130_fd_sc_hd__clkbuf_4': ['A'],
+                'sky130_fd_sc_hd__dfbbp_1': ['D', 'CLK', 'SET_B', 'RESET_B'],
+            }
+            
+            # Define output pins for each cell type (to leave unconnected)
+            cell_type_outputs = {
+                'sky130_fd_sc_hd__nand2_2': 'Y',
+                'sky130_fd_sc_hd__or2_2': 'X',
+                'sky130_fd_sc_hd__and2_2': 'X',
+                'sky130_fd_sc_hd__clkinv_2': 'Y',
+                'sky130_fd_sc_hd__clkbuf_4': 'X',
+                'sky130_fd_sc_hd__dfbbp_1': None,  # Multiple outputs, leave all unconnected
+            }
+            
+            for tie_slot, assigned_cells in tie_cell_assignments.items():
+                tie_wire = tie_slot_to_wire[tie_slot]
+                for cell in assigned_cells:
+                    cell_type = cell['cell_type']
+                    slot_name = cell['slot_name']
+                    
+                    # Skip conb cells - they're tie cells, not logic cells
+                    if cell_type == 'sky130_fd_sc_hd__conb_1':
+                        continue
+                    
+                    # Skip if already instantiated in the logic/used cells section
+                    if slot_name in instantiated_slots:
+                        continue
+                    
+                    instantiated_slots.add(slot_name)
+                    input_pins = cell_type_inputs.get(cell_type, ['A'])
+                    
+                    f.write(f"    {cell_type} {slot_name} (\n")
+                    port_conns = []
+                    for pin in input_pins:
+                        port_conns.append(f"        .{pin}({tie_wire})")
+                    f.write(",\n".join(port_conns))
+                    f.write("\n    );\n\n")
         
         f.write("endmodule\n")
     
@@ -980,20 +944,56 @@ def generate_verilog_netlist(design_data: Dict[str, Any],
 
 def save_placement_map(placement: Dict[str, Dict[str, Any]],
                      cts_buffers: List[str],
-                     conb_slots: Set[str],
+                     conb_slot: Optional[str],
                      output_file: Path,
                      design_name: str,
-                     cts_tree: Dict[str, Any] = None):
-    """Save updated placement map with CTS buffers and conb"""
+                     cts_tree: Dict[str, Any] = None,
+                     all_unused_cells: Dict[str, List[Dict[str, Any]]] = None,
+                     tie_cell_assignments: Dict[str, List[Dict[str, Any]]] = None):
+    """Save updated placement map with CTS buffers, ALL fabric cells (used and unused)"""
+    
+    # Build complete placement including unused cells
+    complete_placement = placement.copy()
+    
+    # Add unused cells with status="unused" and their tie cell assignment
+    unused_cell_count = 0
+    if tie_cell_assignments:
+        # Build reverse mapping: cell_slot -> tie_cell_slot
+        cell_to_tie = {}
+        for tie_slot, cells in tie_cell_assignments.items():
+            for cell in cells:
+                cell_to_tie[cell['slot_name']] = tie_slot
+        
+        # Add all unused cells to placement
+        if all_unused_cells:
+            for cell_type, cells in all_unused_cells.items():
+                for cell in cells:
+                    slot_name = cell['slot_name']
+                    # Skip if already in placement (e.g., used by CTS)
+                    if slot_name in complete_placement:
+                        continue
+                    complete_placement[slot_name] = {
+                        'slot_name': slot_name,
+                        'x': cell['x'],
+                        'y': cell['y'],
+                        'cell_type': cell_type,
+                        'status': 'unused',
+                        'tie_cell': cell_to_tie.get(slot_name)
+                    }
+                    unused_cell_count += 1
+    
     output_data = {
         'design_name': design_name,
-        'total_cells': len(placement) + len(cts_buffers) + len(conb_slots),
-        'placement': placement.copy(),
+        'total_cells': len(complete_placement),
+        'used_cells': len(placement) + len(cts_buffers) + (1 if conb_slot else 0),
+        'unused_cells': unused_cell_count,
+        'placement': complete_placement,
         'cts_buffers': cts_buffers,
-        'conb_slots': list(conb_slots),
+        'conb_slots': list(tie_cell_assignments.keys()) if tie_cell_assignments else [],
         'metadata': {
             'has_cts': len(cts_buffers) > 0,
-            'has_tie_off': len(conb_slots) > 0
+            'has_tie_off': tie_cell_assignments is not None and len(tie_cell_assignments) > 0,
+            'tie_cells_used': len(tie_cell_assignments) if tie_cell_assignments else 0
         }
     }
     
@@ -1016,7 +1016,7 @@ def save_placement_map(placement: Dict[str, Dict[str, Any]],
             }
         output_data['cts_tree'] = tree_copy
     
-    # Write the file (this was previously unreachable code!)
+    # Write the file
     with open(output_file, 'w') as f:
         json.dump(output_data, f, indent=2)
     
@@ -1066,14 +1066,27 @@ def main():
     designs_dir = Path('designs')
     design_file = designs_dir / f'{design_name}_mapped.json'
     build_dir = Path('build') / design_name
-    placement_file = build_dir / f'{design_name}_placement.json'
     
-    # Check for SA placement first, then fall back to greedy placement
+    # Check for placement files in order of preference:
+    # 1. SA placement JSON
+    # 2. Placement JSON
+    # 3. Placement map (.map)
+    placement_file = None
     sa_placement_file = build_dir / f'{design_name}_simulated_annealing_placement.json'
+    placement_json_file = build_dir / f'{design_name}_placement.json'
+    placement_map_file = build_dir / f'{design_name}_placement.map'
+    
     if sa_placement_file.exists():
         placement_file = sa_placement_file
         print(f"Using SA placement: {placement_file}")
+    elif placement_json_file.exists():
+        placement_file = placement_json_file
+        print(f"Using placement JSON: {placement_file}")
+    elif placement_map_file.exists():
+        placement_file = placement_map_file
+        print(f"Using placement map: {placement_file}")
     else:
+        placement_file = placement_json_file  # Will error out below
         print(f"Using greedy placement: {placement_file}")
     
     # Check files
@@ -1130,9 +1143,6 @@ def main():
     
     print(f"  Clock port: {clock_port}, net: {clock_net_id}")
     
-    # Create ECO reporter
-    eco_reporter = EcoReporter(design_name)
-
     # Step 1: Find DFF sinks
     print("\n=== Step 1: Finding DFF sinks ===")
     dff_sinks = find_dff_sinks(logical_db, placement)
@@ -1145,78 +1155,13 @@ def main():
         # Step 2: Find unused buffers
         print("\n=== Step 2: Finding unused buffers ===")
         available_buffers = find_unused_buffers(fabric_cells_data, fabric_metadata, placement)
-        total_available_buffers = len(available_buffers)  # Save count before buffers are consumed
-        print(f"Found {total_available_buffers} unused buffers/inverters")
+        print(f"Found {len(available_buffers)} unused buffers/inverters")
         
         # Step 3: Build H-Tree CTS
         print("\n=== Step 3: Building H-Tree clock tree ===")
         cts_tree = build_htree_cts(dff_sinks, available_buffers, clock_net_id)
         print(f"  Used {len(cts_tree['used_buffers'])} buffers for CTS")
-        
-        # Calculate and print detailed tree metrics
-        buffer_assignments = cts_tree.get('buffer_assignments', {})
-        tree = cts_tree.get('tree')
-        
-        if tree and buffer_assignments:
-            # Calculate tree depth
-            def max_depth(node, current_depth=0):
-                if node is None:
-                    return current_depth
-                if node.get('type') == 'buffer':
-                    left_depth = max_depth(node.get('left'), current_depth + 1)
-                    right_depth = max_depth(node.get('right'), current_depth + 1)
-                    return max(left_depth, right_depth)
-                return current_depth
-            
-            depth = max_depth(tree)
-            print(f"  Tree depth: {depth} levels")
-            
-            # Calculate branching factor
-            def count_fanout(node):
-                if node is None:
-                    return []
-                if node.get('type') == 'buffer':
-                    fanouts = [2]  # Left + right
-                    fanouts.extend(count_fanout(node.get('left')))
-                    fanouts.extend(count_fanout(node.get('right')))
-                    return fanouts
-                return []
-            
-            fanouts = count_fanout(tree)
-            if fanouts:
-                avg_fanout = sum(fanouts) / len(fanouts)
-                max_fanout = max(fanouts)
-                min_fanout = min(fanouts)
-                print(f"  Branching factor - Avg: {avg_fanout:.2f}, Max: {max_fanout}, Min: {min_fanout}")
-            
-            # Count leaf buffers (buffers that directly drive DFFs)
-            def count_leaf_buffers(node):
-                if node is None:
-                    return 0
-                if node.get('type') == 'buffer':
-                    left = node.get('left')
-                    right = node.get('right')
-                    # Leaf if both children are sinks or groups
-                    is_leaf = ((left and left.get('type') in ['sink', 'group']) and
-                              (right and right.get('type') in ['sink', 'group']))
-                    count = 1 if is_leaf else 0
-                    count += count_leaf_buffers(left)
-                    count += count_leaf_buffers(right)
-                    return count
-                return 0
-            
-            leaf_count = count_leaf_buffers(tree)
-            print(f"  Leaf buffers (directly drive DFFs): {leaf_count}")
-            
-            # Find root buffer
-            if tree.get('type') == 'buffer':
-                root_buf = tree.get('buffer_slot', 'N/A')
-                root_info = buffer_assignments.get(root_buf, {})
-                root_x = root_info.get('x', 0)
-                root_y = root_info.get('y', 0)
-                print(f"  Root buffer: {root_buf} at ({root_x:.1f}, {root_y:.1f})")
-        else:
-            print(f"  Tree levels: {max([b.get('level', 0) for b in buffer_assignments.values()] + [0]) + 1}")
+        print(f"  Tree levels: {max([b.get('level', 0) for b in cts_tree['buffer_assignments'].values()] + [0]) + 1}")
         
         # Update placement with CTS buffers
         for buf_slot in cts_tree['used_buffers']:
@@ -1228,132 +1173,72 @@ def main():
                 'cell_type': buf_info['cell_type']
             }
     
-    # Step 4: Find unused conbs for tie-low
-    print("\n=== Step 4: Finding tie-low cells ===")
-    available_conbs = find_unused_conbs(fabric_cells_data, fabric_metadata, placement)
-    print(f"  Found {len(available_conbs)} unused conb_1 cells available")
+    # Step 4: Find ALL unused fabric cells
+    print("\n=== Step 4: Finding ALL unused fabric cells ===")
+    all_unused_cells = find_all_unused_fabric_cells(fabric_cells_data, fabric_metadata, placement)
     
-    # Step 5: Find unused inputs and dead logic
-    print("\n=== Step 5: Finding and assigning unused inputs ===")
+    # Print summary by type
+    total_unused = 0
+    for cell_type, cells in all_unused_cells.items():
+        print(f"  {cell_type}: {len(cells)} unused")
+        total_unused += len(cells)
+    print(f"  TOTAL: {total_unused} unused fabric cells")
     
-    # 5a. Find floating inputs
-    unused_inputs = find_unused_inputs(logical_db, placement)
-    print(f"  Found {len(unused_inputs)} floating inputs")
+    # Step 5: Find ALL unused conb cells and distribute tie-offs
+    print("\n=== Step 5: Distributing tie cells for fanout balancing ===")
+    available_tie_cells = find_all_unused_conb_cells(fabric_cells_data, fabric_metadata, placement)
+    print(f"  Found {len(available_tie_cells)} unused conb_1 cells")
     
-    # Load pins to validate top-level outputs
-    pins_file = Path('fabric/pins.yaml')
-    pins_map = load_pins(pins_file)
-    valid_outputs = {name for name, direction in pins_map.items() if direction == 'OUTPUT'}
-    if valid_outputs:
-        print(f"  Loaded {len(valid_outputs)} valid output pins from {pins_file}")
+    # Get all unused logic cells (excluding conb cells which are the tie cells themselves)
+    unused_logic_cells = []
+    for cell_type, cells in all_unused_cells.items():
+        if cell_type != 'sky130_fd_sc_hd__conb_1':
+            unused_logic_cells.extend(cells)
     
-    # 5b. Find dead logic iteratively
-    print("  Iteratively finding dead logic...")
-    all_dead_cells = set()
-    iteration = 0
+    print(f"  Logic cells needing tie-off: {len(unused_logic_cells)}")
     
-    # Create a working copy of placement to remove dead cells from
-    # This ensures that cells driving only dead cells are also found as dead in subsequent iterations
-    working_placement = placement.copy()
+    # Assign logic cells to tie cells with fanout balancing
+    # Target ~50 inputs per tie cell for good fanout
+    max_fanout_per_tie = max(50, len(unused_logic_cells) // max(1, len(available_tie_cells)) + 10)
+    tie_cell_assignments = assign_cells_to_tie_cells(unused_logic_cells, available_tie_cells, max_fanout=max_fanout_per_tie)
     
-    while True:
-        iteration += 1
-        current_dead = find_dead_cells(logical_db, working_placement, valid_outputs if valid_outputs else None)
-        
-        new_dead = []
-        for cell in current_dead:
-            if cell not in all_dead_cells:
-                new_dead.append(cell)
-                all_dead_cells.add(cell)
-                
-                # Log to ECO reporter before removal
-                drivers = get_cell_drivers(cell, logical_db)
-                eco_reporter.log_dead_removal(cell, logical_db.cells[cell], drivers)
-                
-                if cell in working_placement:
-                    del working_placement[cell]
-        
-        print(f"    Iteration {iteration}: Found {len(new_dead)} new dead cells")
-        if not new_dead:
-            break
-            
-    dead_cells = list(all_dead_cells)
-    print(f"  Found {len(dead_cells)} dead logic cells total")
+    print(f"  Using {len(tie_cell_assignments)} tie cells")
     
-    # Remove dead cells from placement
-    for cell_name in dead_cells:
-        if cell_name in placement:
-            del placement[cell_name]
-            
-    # Filter out unused inputs that belong to dead cells
-    # (Since we removed the cells, we don't need to tie off their inputs)
-    if unused_inputs:
-        before_count = len(unused_inputs)
-        unused_inputs = [u for u in unused_inputs if u['cell_name'] not in all_dead_cells]
-        after_count = len(unused_inputs)
-        if before_count != after_count:
-            print(f"  Removed {before_count - after_count} unused inputs belonging to dead cells")
-
-    print(f"  Total inputs to tie off: {len(unused_inputs)}")
+    # Print fanout statistics
+    if tie_cell_assignments:
+        fanouts = [len(cells) for cells in tie_cell_assignments.values()]
+        print(f"  Fanout stats: min={min(fanouts)}, max={max(fanouts)}, avg={sum(fanouts)/len(fanouts):.1f}")
     
-    if unused_inputs and available_conbs:
-        unused_inputs, used_conb_slots = assign_tie_offs(unused_inputs, available_conbs, placement)
-        print(f"  Assigned inputs to {len(used_conb_slots)} unique conb cells")
-        
-        # Log tie-offs to ECO reporter
-        for input_info in unused_inputs:
-            if 'conb_slot' in input_info:
-                eco_reporter.log_tie_off(
-                    input_info['cell_name'],
-                    input_info['port_name'],
-                    input_info['conb_slot'],
-                    input_info.get('tie_value', 'LO'),
-                    input_info.get('net_id')
-                )
-    else:
-        used_conb_slots = set()
-        if not available_conbs:
-            print("  Warning: No unused conb_1 cells found")
-        if not unused_inputs:
-            print("  No unused inputs found")
-
-    # Instantiate ALL available conb cells, regardless of whether they are used for tie-offs
-    # This ensures the fabric is fully populated/configured
-    print(f"  Instantiating all {len(available_conbs)} available conb_1 cells")
+    # Keep backward compatibility with old conb_slot (use first tie cell)
+    conb_slot = None
+    if tie_cell_assignments:
+        first_tie_slot = next(iter(tie_cell_assignments.keys()))
+        # Find the tie cell info
+        for tc in available_tie_cells:
+            if tc['slot_name'] == first_tie_slot:
+                conb_slot = tc
+                break
     
-    # Create a lookup for available conbs
-    conb_lookup = {c['slot_name']: c for c in available_conbs}
-    all_conb_slots = set(conb_lookup.keys())
+    # Step 6: Find unused inputs in USED cells (for original design cells)
+    print("\n=== Step 6: Finding unused inputs in design cells ===")
+    unused_inputs = find_unused_inputs(logical_db, placement, conb_slot) if conb_slot else []
+    print(f"  Found {len(unused_inputs)} unused inputs in design cells to tie off")
     
-    for slot in all_conb_slots:
-        if slot in conb_lookup:
-            conb_info = conb_lookup[slot]
-            # Use 'tie_low_{slot}' as the key to avoid collision with potential future keys
-            placement[f"tie_low_{slot}"] = {
-                'slot_name': slot,
-                'x': conb_info['x'],
-                'y': conb_info['y'],
-                'cell_type': conb_info.get('cell_type', 'sky130_fd_sc_hd__conb_1')
-            }
-
-    # Step 6: Generate outputs
-    print("\n=== Step 6: Generating outputs ===")
+    # Step 7: Generate outputs
+    print("\n=== Step 7: Generating outputs ===")
     build_dir.mkdir(parents=True, exist_ok=True)
     
-    # Generate ECO report
-    eco_report_file = build_dir / "eco_report.txt"
-    eco_reporter.generate_report(eco_report_file)
-    print(f"Generated ECO report: {eco_report_file}")
-    
-    # Save updated placement map
+    # Save updated placement map (includes ALL fabric cells)
     placement_map_file = build_dir / f'{design_name}.map'
     save_placement_map(
         placement,
         cts_tree.get('used_buffers', []),
-        all_conb_slots,
+        conb_slot['slot_name'] if conb_slot else None,
         placement_map_file,
         design_name,
-        cts_tree
+        cts_tree,
+        all_unused_cells,
+        tie_cell_assignments
     )
     
     # Generate final Verilog
@@ -1370,124 +1255,25 @@ def main():
         design_data,
         placement,
         cts_tree,
-        all_conb_slots,
+        conb_slot,
         unused_inputs,
         logical_db,
         final_verilog_file,
-        clock_net_id
+        clock_net_id,
+        design_name,
+        tie_cell_assignments,
+        all_unused_cells
     )
     
     print("\n" + "="*80)
     print("ECO GENERATION COMPLETE")
     print("="*80)
-    
-    # Print comprehensive summary
-    print(f"\n=== Clock Tree Synthesis Results ===")
-    print(f"Design: {design_name}\n")
-    
-    dff_count = len(dff_sinks) if dff_sinks else 0
-    cts_buffers_used = len(cts_tree.get('used_buffers', []))
-    
-    print(f"DFF Coverage:")
-    print(f"  Total DFFs: {dff_count}")
-    if cts_tree.get('tree'):
-        # Count DFFs in tree
-        def count_dffs_in_tree(node):
-            if node is None:
-                return 0
-            if node.get('type') == 'sink':
-                return 1
-            elif node.get('type') == 'group':
-                return len(node.get('sinks', []))
-            elif node.get('type') == 'buffer':
-                return count_dffs_in_tree(node.get('left')) + count_dffs_in_tree(node.get('right'))
-            return 0
-        dffs_in_tree = count_dffs_in_tree(cts_tree.get('tree'))
-        print(f"  DFFs Assigned: {dffs_in_tree} {'✓' if dffs_in_tree == dff_count else '✗'}")
-        print(f"  Coverage: {100.0 * dffs_in_tree / max(dff_count, 1):.1f}%")
-    else:
-        print(f"  DFFs Assigned: 0 ✗")
-        print(f"  Coverage: 0.0%")
-    
-    print(f"\nBuffer Utilization:")
-    available_count = total_available_buffers if 'total_available_buffers' in locals() else 0
-    print(f"  Total Available Buffers: {available_count}")
-    print(f"  Buffers Used in CTS: {cts_buffers_used}")
-    if available_count > 0:
-        print(f"  Utilization: {100.0 * cts_buffers_used / available_count:.2f}%")
-        print(f"  Remaining: {available_count - cts_buffers_used}")
-    
-    if cts_tree.get('tree') and cts_tree.get('buffer_assignments'):
-        buffer_assignments = cts_tree['buffer_assignments']
-        tree = cts_tree['tree']
-        
-        # Calculate tree depth
-        def max_depth(node, current_depth=0):
-            if node is None:
-                return current_depth
-            if node.get('type') == 'buffer':
-                left_depth = max_depth(node.get('left'), current_depth + 1)
-                right_depth = max_depth(node.get('right'), current_depth + 1)
-                return max(left_depth, right_depth)
-            return current_depth
-        
-        depth = max_depth(tree)
-        
-        print(f"\nTree Structure:")
-        print(f"  Tree Depth: {depth}")
-        if tree.get('type') == 'buffer':
-            root_buf = tree.get('buffer_slot', 'N/A')
-            root_info = buffer_assignments.get(root_buf, {})
-            root_x = root_info.get('x', 0)
-            root_y = root_info.get('y', 0)
-            print(f"  Root Buffer: {root_buf} at ({root_x:.1f}, {root_y:.1f})")
-        print(f"  Total Internal Nodes: {len(buffer_assignments)}")
-        
-        # Count leaf buffers
-        def count_leaf_buffers(node):
-            if node is None:
-                return 0
-            if node.get('type') == 'buffer':
-                left = node.get('left')
-                right = node.get('right')
-                is_leaf = ((left and left.get('type') in ['sink', 'group']) and
-                          (right and right.get('type') in ['sink', 'group']))
-                count = 1 if is_leaf else 0
-                count += count_leaf_buffers(left)
-                count += count_leaf_buffers(right)
-                return count
-            return 0
-        
-        leaf_count = count_leaf_buffers(tree)
-        print(f"  Total Leaf Buffers: {leaf_count}")
-        
-        # Fanout analysis
-        def count_fanout(node):
-            if node is None:
-                return []
-            if node.get('type') == 'buffer':
-                fanouts = [2]  # Left + right
-                fanouts.extend(count_fanout(node.get('left')))
-                fanouts.extend(count_fanout(node.get('right')))
-                return fanouts
-            return []
-        
-        fanouts = count_fanout(tree)
-        if fanouts:
-            max_fanout = max(fanouts)
-            min_fanout = min(fanouts)
-            avg_fanout = sum(fanouts) / len(fanouts)
-            print(f"\nFanout Analysis:")
-            print(f"  Max Fanout: {max_fanout}")
-            print(f"  Min Fanout: {min_fanout}")
-            print(f"  Average Fanout: {avg_fanout:.2f}")
-    
-    print(f"\n=== CTS Complete ===")
-    print(f"\nOutput files:")
-    print(f"  - {placement_map_file}")
-    print(f"  - {final_verilog_file}")
-    print(f"  - CTS buffers: {cts_buffers_used}")
-    print(f"  - Tie-off inputs: {len(unused_inputs)}")
+    print(f"  Placement map: {placement_map_file}")
+    print(f"  Final Verilog: {final_verilog_file}")
+    print(f"  CTS buffers: {len(cts_tree.get('used_buffers', []))}")
+    print(f"  Tie cells used: {len(tie_cell_assignments)}")
+    print(f"  Unused cells tied off: {len(unused_logic_cells)}")
+    print(f"  Total cells in map: {len(placement) + total_unused}")
     print("="*80)
 
 
