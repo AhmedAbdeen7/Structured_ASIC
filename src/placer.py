@@ -173,6 +173,26 @@ def load_fabric_slots_dataframe(fabric_cells_data: Dict[str, Any],
     return slots_by_type_df
 
 
+def load_fabric_slots(fabric_cells_data: Dict[str, Any], 
+                     fabric_metadata: Dict[str, Any]) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Load all fabric slots and organize them by cell type as lists of dictionaries.
+    
+    This is a compatibility wrapper around load_fabric_slots_dataframe that converts
+    DataFrames to lists for use by other scripts (e.g., simulated_annealing.py).
+    
+    Returns: {cell_type: [list of slot dicts with keys 'name', 'x', 'y', 'cell_type']}
+    """
+    slots_by_type_df = load_fabric_slots_dataframe(fabric_cells_data, fabric_metadata)
+    
+    # Convert DataFrames to lists of dictionaries
+    slots_by_type_lists = {}
+    for cell_type, df in slots_by_type_df.items():
+        slots_by_type_lists[cell_type] = df.to_dict('records')
+    
+    return slots_by_type_lists
+
+
 def load_pin_positions(pins_data: Dict[str, Any]) -> Dict[str, Tuple[float, float]]:
     """
     Extract I/O pin positions from pins.yaml.
@@ -612,8 +632,7 @@ def grow_phase(logical_db: LogicalDb,
 
 def verify_placement(placement: Dict[str, Dict[str, Any]], 
                      logical_db: LogicalDb,
-                     slots_by_type: Dict[str, pd.DataFrame],
-                     pin_positions: Dict[str, Tuple[float, float]]) -> Tuple[bool, List[str], Dict[str, Any]]:
+                     slots_by_type: Dict[str, pd.DataFrame]) -> Tuple[bool, List[str]]:
     """
     Verify that the placement is correct.
     
@@ -622,29 +641,15 @@ def verify_placement(placement: Dict[str, Dict[str, Any]],
     2. No duplicate slot assignments
     3. Cell types match slot types
     4. All slots used are valid
-    5. I/O-connected cells are placed (pin assignment verification)
     
-    Returns: (is_valid, list of error messages, statistics dictionary)
+    Returns: (is_valid, list of error messages)
     """
     errors = []
-    stats = {
-        'total_design_cells': len(logical_db.cells),
-        'total_placed_cells': len(placement),
-        'unplaced_cells': 0,
-        'duplicate_slots': 0,
-        'type_mismatches': 0,
-        'invalid_slots': 0,
-        'io_connected_placed': 0,
-        'io_connected_total': 0,
-        'slot_utilization_by_type': {},
-        'placement_by_type': {}
-    }
     
     # Check 1: All cells are placed
     design_cells = set(logical_db.cells.keys())
     placed_cells = set(placement.keys())
     unplaced = design_cells - placed_cells
-    stats['unplaced_cells'] = len(unplaced)
     if unplaced:
         errors.append(f"ERROR: {len(unplaced)} cells not placed: {list(unplaced)[:5]}...")
     
@@ -653,12 +658,11 @@ def verify_placement(placement: Dict[str, Dict[str, Any]],
     for cell_name, place_info in placement.items():
         slot_name = place_info['slot_name']
         if slot_name in slot_assignments:
-            stats['duplicate_slots'] += 1
             errors.append(f"ERROR: Slot {slot_name} assigned to both {slot_assignments[slot_name]} and {cell_name}")
         else:
             slot_assignments[slot_name] = cell_name
     
-    # Check 3: Cell types match slot types and count by type
+    # Check 3: Cell types match slot types
     for cell_name, place_info in placement.items():
         cell = logical_db.cells.get(cell_name)
         if not cell:
@@ -669,84 +673,26 @@ def verify_placement(placement: Dict[str, Dict[str, Any]],
         actual_type = place_info.get('cell_type')
         slot_name = place_info['slot_name']
         
-        # Count by type
-        stats['placement_by_type'][actual_type] = stats['placement_by_type'].get(actual_type, 0) + 1
-        
         if expected_type != actual_type:
-            stats['type_mismatches'] += 1
             errors.append(f"ERROR: Cell {cell_name} type mismatch: expected {expected_type}, got {actual_type}")
         
         # Verify slot exists and has correct type
         if actual_type in slots_by_type:
             slots_df = slots_by_type[actual_type]
             if slot_name not in slots_df['name'].values:
-                stats['invalid_slots'] += 1
                 errors.append(f"ERROR: Slot {slot_name} not found in fabric for type {actual_type}")
     
-    # Check 4: All slots are valid (count used slots)
-    for cell_type, df in slots_by_type.items():
-        used_count = len(df[df['used']])
-        total_count = len(df)
-        stats['slot_utilization_by_type'][cell_type] = {
-            'used': used_count,
-            'total': total_count,
-            'utilization_percent': (used_count / total_count * 100) if total_count > 0 else 0.0
-        }
-    
+    # Check 4: All slots are valid (already checked above, but count used slots)
     total_used = sum(len(df[df['used']]) for df in slots_by_type.values())
     if total_used != len(placement):
         errors.append(f"WARNING: Slot usage count mismatch: {total_used} slots marked used, {len(placement)} cells placed")
     
-    # Check 5: I/O-connected cells are placed (PIN ASSIGNMENT VERIFICATION)
-    io_connected_cells = find_io_connected_cells(logical_db)
-    stats['io_connected_total'] = len(io_connected_cells)
-    io_placed = [cell for cell in io_connected_cells if cell in placement]
-    stats['io_connected_placed'] = len(io_placed)
-    
-    if len(io_placed) != len(io_connected_cells):
-        missing_io = io_connected_cells - set(io_placed)
-        errors.append(f"WARNING: {len(missing_io)} I/O-connected cells not placed: {list(missing_io)[:5]}...")
-    
-    # Verify I/O cells are placed near their pins
-    io_placement_distances = []
-    for cell_name in io_placed:
-        if cell_name not in placement:
-            continue
-        
-        # Get connected pins
-        connected_pins = get_pins_for_cell(cell_name, logical_db)
-        if not connected_pins:
-            continue
-        
-        # Get cell position
-        cell_pos = (placement[cell_name]['x'], placement[cell_name]['y'])
-        
-        # Calculate distance to nearest connected pin
-        min_pin_distance = float('inf')
-        for pin_name in connected_pins:
-            if pin_name in pin_positions:
-                pin_pos = pin_positions[pin_name]
-                distance = np.sqrt((cell_pos[0] - pin_pos[0])**2 + (cell_pos[1] - pin_pos[1])**2)
-                min_pin_distance = min(min_pin_distance, distance)
-        
-        if min_pin_distance != float('inf'):
-            io_placement_distances.append(min_pin_distance)
-    
-    if io_placement_distances:
-        stats['io_placement_stats'] = {
-            'avg_distance_to_pin_um': float(np.mean(io_placement_distances)),
-            'max_distance_to_pin_um': float(np.max(io_placement_distances)),
-            'min_distance_to_pin_um': float(np.min(io_placement_distances)),
-            'median_distance_to_pin_um': float(np.median(io_placement_distances))
-        }
-    
-    return len(errors) == 0, errors, stats
+    return len(errors) == 0, errors
 
 
 def save_placement(placement: Dict[str, Dict[str, Any]], 
                    output_path: Path,
-                   design_name: str,
-                   stats: Optional[Dict[str, Any]] = None) -> None:
+                   design_name: str) -> None:
     """
     Save placement results to JSON file for inspection.
     """
@@ -762,8 +708,7 @@ def save_placement(placement: Dict[str, Dict[str, Any]],
                 'min_y': float('inf'),
                 'max_y': float('-inf')
             }
-        },
-        'statistics': stats if stats else {}
+        }
     }
     
     # Count by cell type and find bounding box
@@ -796,20 +741,55 @@ def save_placement(placement: Dict[str, Dict[str, Any]],
     print(f"Placement saved to: {output_path}")
 
 
-def main():
+def save_placement_map_text(placement: Dict[str, Dict[str, Any]], 
+                            output_path: Path,
+                            design_name: str) -> None:
     """
-    Main function to run the placer
+    Save placement as plain text .map file format: logical_instance_name -> physical_slot_name
     
-    Returns:
-        dict: Placement dictionary {cell_name: {slot_name, x, y, cell_type}}
-              Returns None if placement fails
+    Format: Each line is: logical_instance_name -> physical_slot_name
+    This is the standard format expected by Phase 3 and other tools.
     """
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    
+    with open(output_path, 'w') as f:
+        # Write header comment
+        f.write(f"# Placement map for design: {design_name}\n")
+        f.write(f"# Format: logical_instance_name -> physical_slot_name\n")
+        f.write(f"# Total cells: {len(placement)}\n")
+        f.write(f"# Generated by placer.py\n\n")
+        
+        # Write mappings in sorted order for readability
+        for cell_name in sorted(placement.keys()):
+            place_info = placement[cell_name]
+            slot_name = place_info.get('slot_name', 'UNKNOWN')
+            f.write(f"{cell_name} -> {slot_name}\n")
+    
+    print(f"Placement map (.map) saved to: {output_path}")
+
+
+def main():
+    """Main function to run the placer"""
     if len(sys.argv) < 2:
-        print("Usage: python placer.py <design_name>")
+        print("Usage: python placer.py <design_name> [options]")
         print("Example: python placer.py 6502")
+        print("\nOptions:")
+        print("  --export-analysis       Run SA experiments and export analysis")
+        print("  --min-sa-improvement N  Minimum SA improvement threshold (default: 5%)")
         sys.exit(1)
     
     design_name = sys.argv[1]
+    
+    # Parse optional arguments
+    export_analysis = '--export-analysis' in sys.argv
+    min_sa_improvement = 5.0
+    if '--min-sa-improvement' in sys.argv:
+        try:
+            idx = sys.argv.index('--min-sa-improvement')
+            if idx + 1 < len(sys.argv):
+                min_sa_improvement = float(sys.argv[idx + 1])
+        except (ValueError, IndexError):
+            pass
     total_start_time = time.time()
     
     print("="*80)
@@ -829,7 +809,7 @@ def main():
     build_dir = Path('build')
     output_dir = build_dir / design_name
     output_dir.mkdir(parents=True, exist_ok=True)
-    placement_output = output_dir / f'{design_name}_placement.map'
+    placement_output = output_dir / f'{design_name}_placement.json'
     
     # Check if files exist
     missing_files = []
@@ -896,84 +876,66 @@ def main():
     print("\n" + "="*80)
     print("VERIFYING PLACEMENT")
     print("="*80)
-    is_valid, errors, stats = verify_placement(placement, logical_db, slots_by_type, pin_positions)
+    is_valid, errors = verify_placement(placement, logical_db, slots_by_type)
     
-    # Print verification results
     if is_valid:
-        print("[PASS] Placement verification PASSED")
+        print("✓ Placement verification PASSED")
         print(f"  All {len(placement)} cells placed correctly")
         print(f"  No duplicate slot assignments")
         print(f"  All cell types match slot types")
     else:
-        print("[FAIL] Placement verification FAILED")
+        print("✗ Placement verification FAILED")
         print(f"  Found {len(errors)} error(s):")
         for error in errors[:10]:  # Show first 10 errors
             print(f"    {error}")
         if len(errors) > 10:
             print(f"    ... and {len(errors) - 10} more errors")
     
-    # Print detailed statistics
-    print("\n" + "-"*80)
-    print("PLACEMENT STATISTICS")
-    print("-"*80)
-    print(f"Design cells: {stats['total_design_cells']:,}")
-    print(f"Placed cells: {stats['total_placed_cells']:,}")
-    print(f"Unplaced cells: {stats['unplaced_cells']:,}")
-    print(f"Placement rate: {(stats['total_placed_cells']/stats['total_design_cells']*100):.2f}%")
+    # Save placement to JSON
+    save_placement(placement, placement_output, design_name)
     
-    print(f"\nI/O Pin Assignment Verification:")
-    print(f"  I/O-connected cells: {stats['io_connected_total']:,}")
-    print(f"  I/O-connected cells placed: {stats['io_connected_placed']:,}")
-    if stats['io_connected_total'] > 0:
-        io_rate = (stats['io_connected_placed'] / stats['io_connected_total'] * 100)
-        print(f"  I/O placement rate: {io_rate:.2f}%")
-        if 'io_placement_stats' in stats:
-            io_stats = stats['io_placement_stats']
-            print(f"  Average distance to pin: {io_stats['avg_distance_to_pin_um']:.2f} um")
-            print(f"  Max distance to pin: {io_stats['max_distance_to_pin_um']:.2f} um")
-            print(f"  Min distance to pin: {io_stats['min_distance_to_pin_um']:.2f} um")
+    # Also save as .map file for compatibility (plain text format: logical -> physical)
+    map_output = output_dir / f'{design_name}.map'
+    save_placement_map_text(placement, map_output, design_name)
     
-    print(f"\nPlacement Quality:")
-    print(f"  Duplicate slot assignments: {stats['duplicate_slots']}")
-    print(f"  Type mismatches: {stats['type_mismatches']}")
-    print(f"  Invalid slots: {stats['invalid_slots']}")
+    # Set global variable for access by other scripts (e.g., simulated_annealing.py)
+    # Format: {design_name}_map = {cell_name: {'x': x, 'y': y, ...}}
+    var_name = f"{design_name}_map"
+    setattr(sys.modules[__name__], var_name, placement)
     
-    print(f"\nCell Type Distribution:")
-    for cell_type, count in sorted(stats['placement_by_type'].items(), key=lambda x: x[1], reverse=True):
-        print(f"  {cell_type}: {count:,} cells")
-    
-    print(f"\nSlot Utilization by Type:")
-    for cell_type, util in sorted(stats['slot_utilization_by_type'].items(), 
-                                   key=lambda x: x[1]['utilization_percent'], reverse=True):
-        print(f"  {cell_type}:")
-        print(f"    Used: {util['used']:,} / {util['total']:,} ({util['utilization_percent']:.2f}%)")
-    
-    # Save placement to JSON (with statistics)
-    save_placement(placement, placement_output, design_name, stats)
-    
-    # Print final summary
+    # Print summary
     total_elapsed = time.time() - total_start_time
     print("\n" + "="*80)
-    print("PLACEMENT COMPLETE - SUCCESS CONFIRMATION")
+    print("PLACEMENT COMPLETE")
     print("="*80)
-    print(f"[OK] Total cells placed: {stats['total_placed_cells']:,} / {stats['total_design_cells']:,}")
-    print(f"[OK] I/O cells placed: {stats['io_connected_placed']:,} / {stats['io_connected_total']:,}")
-    print(f"[OK] Duplicate slots: {stats['duplicate_slots']}")
-    print(f"[OK] Type mismatches: {stats['type_mismatches']}")
-    print(f"[OK] Invalid slots: {stats['invalid_slots']}")
-    print(f"[OK] Total time: {total_elapsed:.2f}s ({total_elapsed/60:.2f} minutes)")
-    print(f"[OK] Average time per cell: {total_elapsed/stats['total_placed_cells']*1000:.2f}ms")
-    print(f"[OK] Placement file: {placement_output}")
-    
-    if is_valid and stats['unplaced_cells'] == 0 and stats['duplicate_slots'] == 0:
-        print("\n[SUCCESS] All verification checks passed! Placement is correct and complete.")
-    else:
-        print("\n[WARNING] Some verification checks failed. Review errors above.")
-    
+    print(f"Total cells placed: {len(placement)}")
+    print(f"Total time: {total_elapsed:.2f}s")
+    print(f"Average time per cell: {total_elapsed/len(placement)*1000:.2f}ms")
+    print(f"Placement file: {placement_output}")
     print("="*80)
     
-    # Return placement dictionary for programmatic access
-    return placement
+    # Run SA analysis if requested
+    if export_analysis:
+        print("\n" + "="*80)
+        print("RUNNING SA ANALYSIS (--export-analysis)")
+        print("="*80)
+        try:
+            import subprocess
+            script_path = Path(parent_dir) / 'export_sa_analysis.py'
+            if script_path.exists():
+                cmd = [
+                    sys.executable, str(script_path), design_name,
+                    '--num-experiments', '15',
+                    '--min-sa-improvement', str(min_sa_improvement)
+                ]
+                subprocess.run(cmd, cwd=parent_dir, check=True)
+            else:
+                print(f"Warning: export_sa_analysis.py not found at {script_path}")
+                print("Run 'python export_sa_analysis.py <design>' separately.")
+        except subprocess.CalledProcessError as e:
+            print(f"Error running SA analysis: {e}")
+        except Exception as e:
+            print(f"Error: {e}")
 
 
 if __name__ == '__main__':

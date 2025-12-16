@@ -178,7 +178,7 @@ def create_scatter_plot(results: List[Dict[str, Any]], design_name: str,
     
     # Labels and title
     ax.set_xlabel('Runtime (seconds)', fontsize=14, fontweight='bold')
-    ax.set_ylabel('Final HPWL (um)', fontsize=14, fontweight='bold')
+    ax.set_ylabel('Final HPWL (μm)', fontsize=14, fontweight='bold')
     ax.set_title(f'SA Placer Knob Exploration: {design_name}\n'
                 f'Runtime vs Final HPWL (Pareto Frontier)', 
                 fontsize=16, fontweight='bold', pad=20)
@@ -194,7 +194,7 @@ def create_scatter_plot(results: List[Dict[str, Any]], design_name: str,
     stats_text = (
         f"Total Experiments: {len(valid_results)}\n"
         f"Pareto Points: {len(pareto_points)}\n"
-        f"Best HPWL: {best_hpwl_result['final_hpwl']:,.0f} um\n"
+        f"Best HPWL: {best_hpwl_result['final_hpwl']:,.0f} μm\n"
         f"Fastest: {fastest_result['runtime_seconds']:.1f} s"
     )
     ax.text(0.02, 0.98, stats_text, transform=ax.transAxes,
@@ -242,7 +242,7 @@ def create_parameter_analysis_plot(results: List[Dict[str, Any]],
     hpwls_alpha = [r['final_hpwl'] for r in valid_results if r.get('alpha')]
     ax1.scatter(alphas, hpwls_alpha, alpha=0.6, s=100, edgecolors='black')
     ax1.set_xlabel('Cooling Rate (alpha)', fontweight='bold')
-    ax1.set_ylabel('Final HPWL (um)', fontweight='bold')
+    ax1.set_ylabel('Final HPWL (μm)', fontweight='bold')
     ax1.set_title('Effect of Cooling Rate on HPWL')
     ax1.grid(True, alpha=0.3)
     
@@ -262,7 +262,7 @@ def create_parameter_analysis_plot(results: List[Dict[str, Any]],
     hpwls_refine = [r['final_hpwl'] for r in valid_results if r.get('P_refine')]
     ax3.scatter(p_refines, hpwls_refine, alpha=0.6, s=100, edgecolors='black', c='green')
     ax3.set_xlabel('P_refine (Refine Move Probability)', fontweight='bold')
-    ax3.set_ylabel('Final HPWL (um)', fontweight='bold')
+    ax3.set_ylabel('Final HPWL (μm)', fontweight='bold')
     ax3.set_title('Effect of Refine/Explore Ratio on HPWL')
     ax3.grid(True, alpha=0.3)
     
@@ -298,7 +298,7 @@ def print_pareto_analysis(results: List[Dict[str, Any]], pareto_points: List[Dic
     for i, point in enumerate(pareto_points, 1):
         print(f"\n  Point {i}:")
         print(f"    Runtime: {point['runtime_seconds']:.2f} seconds")
-        print(f"    Final HPWL: {point['final_hpwl']:,.2f} um")
+        print(f"    Final HPWL: {point['final_hpwl']:,.2f} μm")
         print(f"    Parameters:")
         print(f"      alpha: {point.get('alpha', 'N/A'):.3f}")
         print(f"      moves_per_temp: {point.get('moves_per_temp', 'N/A')}")
@@ -314,7 +314,7 @@ def print_pareto_analysis(results: List[Dict[str, Any]], pareto_points: List[Dic
     best_hpwl = min(pareto_points, key=lambda p: p['final_hpwl'])
     print(f"\nBest HPWL (Quality):")
     print(f"  Runtime: {best_hpwl['runtime_seconds']:.2f} seconds")
-    print(f"  HPWL: {best_hpwl['final_hpwl']:,.2f} um")
+    print(f"  HPWL: {best_hpwl['final_hpwl']:,.2f} μm")
     print(f"  alpha: {best_hpwl.get('alpha', 'N/A'):.3f}, "
           f"moves_per_temp: {best_hpwl.get('moves_per_temp', 'N/A')}, "
           f"P_refine: {best_hpwl.get('P_refine', 'N/A'):.1%}")
@@ -323,7 +323,7 @@ def print_pareto_analysis(results: List[Dict[str, Any]], pareto_points: List[Dic
     fastest = min(pareto_points, key=lambda p: p['runtime_seconds'])
     print(f"\nFastest Runtime (Speed):")
     print(f"  Runtime: {fastest['runtime_seconds']:.2f} seconds")
-    print(f"  HPWL: {fastest['final_hpwl']:,.2f} um")
+    print(f"  HPWL: {fastest['final_hpwl']:,.2f} μm")
     print(f"  alpha: {fastest.get('alpha', 'N/A'):.3f}, "
           f"moves_per_temp: {fastest.get('moves_per_temp', 'N/A')}, "
           f"P_refine: {fastest.get('P_refine', 'N/A'):.1%}")
@@ -351,7 +351,7 @@ def print_pareto_analysis(results: List[Dict[str, Any]], pareto_points: List[Dic
         if best_tradeoff:
             print(f"\nBest Trade-off (Balanced):")
             print(f"  Runtime: {best_tradeoff['runtime_seconds']:.2f} seconds")
-            print(f"  HPWL: {best_tradeoff['final_hpwl']:,.2f} um")
+            print(f"  HPWL: {best_tradeoff['final_hpwl']:,.2f} μm")
             print(f"  alpha: {best_tradeoff.get('alpha', 'N/A'):.3f}, "
                   f"moves_per_temp: {best_tradeoff.get('moves_per_temp', 'N/A')}, "
                   f"P_refine: {best_tradeoff.get('P_refine', 'N/A'):.1%}")
@@ -393,7 +393,7 @@ def main():
     print_pareto_analysis(results, pareto_points)
     
     print(f"\n{'='*80}")
-    print("[SUCCESS] Plotting complete!")
+    print("✅ Plotting complete!")
     print(f"{'='*80}")
     print(f"\nPlots saved in: {output_dir}")
     print(f"  - Main plot: {design_name}_sa_pareto_plot.png")
@@ -403,3 +403,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

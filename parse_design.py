@@ -1,77 +1,6 @@
 import json
 import os #used for path manipulation (correctly locating the design files)
-
-def is_valid_net_id(net_id):
-    """
-    Check if a net ID is valid.
-    
-    Valid net IDs are:
-    - Integers (as int or string representation of int)
-    - Not None, empty string, or special Verilog values like 'x', 'z', 'X', 'Z'
-    
-    Args:
-        net_id: The net ID to validate (can be int or string)
-    
-    Returns:
-        bool: True if valid, False otherwise
-    """
-    if net_id is None:
-        return False
-    
-    # Convert to string for checking
-    net_id_str = str(net_id).strip()
-    
-    # Reject empty strings
-    if not net_id_str:
-        return False
-    
-    # Reject Verilog special values (unknown, high-impedance, etc.)
-    invalid_values = {'x', 'X', 'z', 'Z', '?', '-', 'u', 'U', 'h', 'H', 'l', 'L'}
-    if net_id_str in invalid_values:
-        return False
-    
-    # Try to convert to int - if it succeeds, it's a valid numeric net ID
-    try:
-        int(net_id_str)
-        return True
-    except (ValueError, TypeError):
-        # If conversion fails, it's not a valid numeric net ID
-        return False
-
-
-def filter_valid_net_ids(net_ids, verbose=False):
-    """
-    Filter a list of net IDs to only include valid ones.
-    
-    Args:
-        net_ids: List of net IDs (can be int, string, or mixed)
-        verbose: If True, print warnings about filtered IDs
-    
-    Returns:
-        list: List of valid net IDs (as strings for consistency)
-    """
-    if not isinstance(net_ids, list):
-        return []
-    
-    valid_net_ids = []
-    invalid_ids = []
-    
-    for net_id in net_ids:
-        if is_valid_net_id(net_id):
-            # Convert to string for consistency (net IDs are stored as strings in the database)
-            valid_net_ids.append(str(net_id))
-        else:
-            invalid_ids.append(str(net_id))
-    
-    if invalid_ids and verbose:
-        # Only show first few examples to avoid spam
-        examples = invalid_ids[:3]
-        examples_str = ", ".join(repr(ex) for ex in examples)
-        if len(invalid_ids) > 3:
-            examples_str += f", ... ({len(invalid_ids)} total)"
-        print(f"Warning: Filtered out invalid net ID(s): {examples_str}")
-    
-    return valid_net_ids
+from typing import Dict, List
 
 class Cell: #represents a cell in the design
     def __init__(self, name, cell_type, connections=None):
@@ -106,34 +35,18 @@ class LogicalDb:
     def add_port(self, name, net_ids):
         self.ports[name] = net_ids
 
-def parse_design(design_file_path, verbose=False):
-    """
-    Parse a design file and build the logical database.
-    
-    Args:
-        design_file_path: Path to the design JSON file
-        verbose: If True, print warnings about filtered invalid net IDs
-    
-    Returns:
-        tuple: (logical_db, netlist_graph)
-    """
+def parse_design(design_file_path):
     with open(design_file_path, 'r') as f:
         data = json.load(f) #load the design file
 
     logical_db = LogicalDb()
     netlist_graph = {} # Adjacency list representation: {net_id: [(cell_name, port_name)]}
-    total_invalid_net_ids = 0  # Track total invalid net IDs filtered
 
     top_module = data['modules']['sasic_top']
 
     # Parse ports
     for port_name, port_info in top_module['ports'].items(): #iterate over the ports of the top module
-        # Filter out invalid net IDs (like 'x', 'z', etc.)
-        original_count = len(port_info['bits']) if isinstance(port_info['bits'], list) else 0
-        valid_bits = filter_valid_net_ids(port_info['bits'], verbose=verbose)
-        filtered_count = original_count - len(valid_bits)
-        total_invalid_net_ids += filtered_count
-        logical_db.add_port(port_name, valid_bits) #add the port to the logical database
+        logical_db.add_port(port_name, port_info['bits']) #add the port to the logical database
 
     # Parse cells and build initial netlist_graph
     for cell_name, cell_info in top_module['cells'].items():
@@ -141,22 +54,11 @@ def parse_design(design_file_path, verbose=False):
         connections = cell_info['connections'] #get the connections of the cell
         port_directions = cell_info['port_directions'] # Get port directions
 
-        # Filter invalid net IDs from connections before creating cell
-        filtered_connections = {}
-        for port_name, net_ids in connections.items():
-            original_count = len(net_ids) if isinstance(net_ids, list) else 0
-            filtered = filter_valid_net_ids(net_ids, verbose=False)
-            filtered_connections[port_name] = filtered
-            total_invalid_net_ids += (original_count - len(filtered))
-        
-        cell = Cell(name=cell_name, cell_type=cell_type, connections=filtered_connections) #create a new cell object
+        cell = Cell(name=cell_name, cell_type=cell_type, connections=connections) #create a new cell object
         logical_db.add_cell(cell) #add the cell to the logical database
 
-        for port_name, net_ids in filtered_connections.items(): #iterate over the connections of the cell
-            # net_ids are already filtered, use them directly
-            valid_net_ids = net_ids
-            
-            for net_id in valid_net_ids: #iterate over the valid net_ids of the connections
+        for port_name, net_ids in connections.items(): #iterate over the connections of the cell
+            for net_id in net_ids: #iterate over the net_ids of the connections
                 if net_id not in netlist_graph: #if the net_id is not in the netlist_graph, add it
                     netlist_graph[net_id] = [] #add the net_id to the netlist_graph
                 netlist_graph[net_id].append((cell_name, port_name)) #add the cell_name and port_name to the netlist_graph
@@ -176,11 +78,8 @@ def parse_design(design_file_path, verbose=False):
     # Handle top-level ports
     for port_name, port_info in top_module['ports'].items():
         direction = port_info['direction']
-        # Filter out invalid net IDs (like 'x', 'z', etc.)
-        # Note: We already filtered these when adding to ports, but we need to use the same filtered list
-        valid_net_ids = logical_db.ports.get(port_name, [])
-        
-        for net_id in valid_net_ids: #iterate over the valid net_ids of the ports
+        net_ids = port_info['bits']
+        for net_id in net_ids: #iterate over the net_ids of the ports
             if net_id not in netlist_graph: #if the net_id is not in the netlist_graph, add it
                 netlist_graph[net_id] = [] #add the net_id to the netlist_graph
             netlist_graph[net_id].append(('top_level', port_name)) #add the top_level and port_name to the netlist_graph
@@ -195,9 +94,6 @@ def parse_design(design_file_path, verbose=False):
             elif direction == "output": # Top-level output is a load for the net
                 logical_db.nets[net_id].loads.append(('top_level', port_name))
 
-    # Print summary of filtered invalid net IDs
-    if total_invalid_net_ids > 0:
-        print(f"Note: Filtered out {total_invalid_net_ids} invalid net ID(s) (e.g., 'x', 'z', non-numeric values) during parsing")
 
     return logical_db, netlist_graph
 
@@ -270,55 +166,46 @@ def get_cell_input_port_to_nets(cell_name, logical_db):
                 input_ports[port_name].append(net_id)
     
     return input_ports
-    # we need to perform BFS. Where, we start with net_id of inputs, and then we start inputting the things. 
 
 
-def build_nets_by_cell(logical_db):
+def build_nets_by_cell(logical_db: LogicalDb) -> Dict[str, List[List[str]]]:
     """
     Build a dictionary mapping each cell to the list of nets it's connected to.
-    Each net is represented as a list/tuple of all cells connected to that net.
+    Each net is represented as a list of cell names connected to that net.
     
     Args:
         logical_db: LogicalDb object containing cells and nets
     
     Returns:
-        dict: {cell_name: [list of nets]} where each net is a list of cell names
-              connected to that net. Format: {cell_name: [[cell1, cell2, ...], [cell3, cell4, ...], ...]}
-    
-    Example:
-        If net "123" connects cell A (driver) to cells B and C (loads),
-        then nets_by_cell['A'] will contain [['A', 'B', 'C']],
-        nets_by_cell['B'] will contain [['A', 'B', 'C']],
-        and nets_by_cell['C'] will contain [['A', 'B', 'C']]
+        Dictionary {cell_name: [list of nets]} where each net is [cell1, cell2, ...]
     """
     nets_by_cell = {}
     
-    # Initialize empty lists for all cells
+    # Initialize with empty lists for all cells
     for cell_name in logical_db.cells.keys():
         nets_by_cell[cell_name] = []
     
-    # Process each net
+    # Build nets as lists of connected cells
     for net_id, net in logical_db.nets.items():
-        # Collect all cells connected to this net (excluding top_level)
-        cells_in_net = []
+        # Collect all cells connected to this net
+        net_cells = []
         
-        # Add driver cell (if not top_level)
-        if net.driver and net.driver[0] != 'top_level':
-            cells_in_net.append(net.driver[0])
+        # Add driver cell
+        if net.driver:
+            driver_cell, _ = net.driver
+            if driver_cell != 'top_level':
+                net_cells.append(driver_cell)
         
-        # Add all load cells (if not top_level)
-        for load_cell_name, _ in net.loads:
-            if load_cell_name != 'top_level':
-                if load_cell_name not in cells_in_net:  # Avoid duplicates
-                    cells_in_net.append(load_cell_name)
+        # Add load cells
+        for load_cell, _ in net.loads:
+            if load_cell != 'top_level':
+                if load_cell not in net_cells:
+                    net_cells.append(load_cell)
         
-        # Only process nets that have at least 2 cells (meaningful connections)
-        if len(cells_in_net) >= 2:
-            # Convert to tuple for hashability and add to each cell's net list
-            net_tuple = tuple(cells_in_net)
-            for cell_name in cells_in_net:
-                if cell_name in nets_by_cell:
-                    nets_by_cell[cell_name].append(net_tuple)
+        # Add this net to all connected cells
+        for cell_name in net_cells:
+            if cell_name in nets_by_cell:
+                nets_by_cell[cell_name].append(net_cells)
     
     return nets_by_cell
 

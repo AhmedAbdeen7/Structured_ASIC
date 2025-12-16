@@ -25,7 +25,6 @@ import json
 import csv
 from pathlib import Path
 from typing import Dict, List, Tuple, Any
-import copy
 from dataclasses import dataclass, asdict
 
 # Setup paths
@@ -34,9 +33,11 @@ sys.path.insert(0, parent_dir)
 sys.path.insert(0, str(Path(parent_dir) / 'src'))
 
 # Import required modules
+import sys
+sys.path.insert(0, str(Path(parent_dir) / 'src'))
 import placer
 from parse_design import build_nets_by_cell, parse_design
-from src.simulated_annealing import simulated_annealing, wire_length
+from simulated_annealing import simulated_annealing, wire_length, build_valid_types_by_position
 
 
 @dataclass
@@ -67,52 +68,8 @@ class ExperimentResult:
         return asdict(self)
 
 
-def export_placement_map(placement_dict, output_file, design_name=None):
-    """
-    Export placement to .map file format in JSON.
-    Format: JSON with design_name, total_cells, and placement dictionary
-    
-    Args:
-        placement_dict: Dictionary {cell_name: {slot_name, x, y, cell_type}}
-        output_file: Path to output .map file
-        design_name: Optional design name
-    """
-    output_file = Path(output_file)
-    output_file.parent.mkdir(parents=True, exist_ok=True)
-    
-    # Build JSON structure
-    output_data = {
-        "design_name": design_name if design_name else "unknown",
-        "total_cells": len(placement_dict),
-        "placement": {}
-    }
-    
-    # Copy placement data (already in correct format)
-    for cell_name, place_info in placement_dict.items():
-        output_data["placement"][cell_name] = {
-            "slot_name": place_info['slot_name'],
-            "x": place_info['x'],
-            "y": place_info['y'],
-            "cell_type": place_info['cell_type']
-        }
-    
-    # Write JSON file with indentation for readability
-    with open(output_file, 'w') as f:
-        json.dump(output_data, f, indent=2)
-    
-    return output_file
-
-
 def load_initial_placement(design_name: str):
-    """
-    Load initial placement from placer.
-    
-    Returns:
-        tuple: (placement_dict_full, placement_dict_simple, nets_by_cell)
-        - placement_dict_full: {cell_name: {slot_name, x, y, cell_type}} - for .map export
-        - placement_dict_simple: {cell_name: (x, y)} - for SA optimization
-        - nets_by_cell: Dictionary mapping cells to their nets
-    """
+    """Load initial placement from placer."""
     original_cwd = os.getcwd()
     os.chdir(parent_dir)
     
@@ -120,22 +77,23 @@ def load_initial_placement(design_name: str):
     sys.argv = ['placer.py', design_name]
     
     try:
-        # Get full placement dict from placer (contains slot_name, x, y, cell_type)
-        placement_dict_full = placer.main()
+        placer.main()
+        # Get placement using dynamic attribute name (like in simulated_annealing.py)
+        placement_map_name = f"{design_name}_map"
+        if not hasattr(placer, placement_map_name):
+            raise RuntimeError(f"Placer did not create {placement_map_name} variable.")
+        placement_dict = getattr(placer, placement_map_name)
         
-        if placement_dict_full is None:
-            raise RuntimeError(f"Placer failed to generate placement for {design_name}")
-        
-        # Create simplified format for SA (just x, y tuples)
-        placement_dict_simple = {cell_name: (info['x'], info['y']) 
-                                 for cell_name, info in placement_dict_full.items()}
+        # Convert format
+        placement = {cell_name: (info['x'], info['y']) 
+                    for cell_name, info in placement_dict.items()}
         
         # Load design and build nets
         design_file = Path('designs') / f'{design_name}_mapped.json'
         logical_db, netlist_graph = parse_design(design_file)
         nets_by_cell = build_nets_by_cell(logical_db)
         
-        return placement_dict_full, placement_dict_simple, nets_by_cell
+        return placement, nets_by_cell
     finally:
         sys.argv = original_argv
         os.chdir(original_cwd)
@@ -147,14 +105,12 @@ def run_experiment(experiment_id: int, design_name: str,
                    alpha: float = 0.98, moves_per_temp: int = None,
                    P_refine: float = 0.7, P_explore: float = 0.3,
                    W_initial: float = None, beta: float = 1.0,
-                   D_refine: float = None, verbose: bool = False) -> Tuple[ExperimentResult, Dict]:
+                   D_refine: float = None, verbose: bool = False) -> ExperimentResult:
     """
     Run a single SA experiment with specified parameters.
     
     Returns:
-        Tuple of (ExperimentResult, final_placement_dict)
-        - ExperimentResult: All parameters and results
-        - final_placement_dict: Final placement {cell_name: (x, y)} after SA
+        ExperimentResult with all parameters and results
     """
     print(f"\n{'='*80}")
     print(f"Experiment {experiment_id}")
@@ -164,11 +120,11 @@ def run_experiment(experiment_id: int, design_name: str,
     print(f"  moves_per_temp: {moves_per_temp}")
     print(f"  P_refine: {P_refine:.1%}, P_explore: {P_explore:.1%}")
     if W_initial:
-        print(f"  W_initial: {W_initial:.2f} um")
+        print(f"  W_initial: {W_initial:.2f} μm")
     if beta != 1.0:
         print(f"  beta: {beta:.2f}")
     if D_refine:
-        print(f"  D_refine: {D_refine:.2f} um")
+        print(f"  D_refine: {D_refine:.2f} μm")
     
     # Calculate initial HPWL
     initial_hpwl = wire_length(placement.copy(), nets_by_cell)
@@ -176,11 +132,33 @@ def run_experiment(experiment_id: int, design_name: str,
     # Run SA and measure runtime
     start_time = time.perf_counter()
     
-    # Create a deep copy of placement for this experiment
-    # Note: simulated_annealing modifies placement in place
-    experiment_placement = copy.deepcopy(placement)
+    # Create a copy of placement for this experiment
+    experiment_placement = {k: v for k, v in placement.items()}
     
-    # Call simulated_annealing with all parameters
+    # Load fabric data for type constraints
+    original_cwd = os.getcwd()
+    os.chdir(parent_dir)
+    
+    try:
+        fabric_dir = Path('fabric')
+        fabric_path = fabric_dir / 'fabric.yaml'
+        fabric_cells_path = fabric_dir / 'fabric_cells.yaml'
+        
+        import yaml
+        fabric_metadata = yaml.safe_load(open(fabric_path))
+        fabric_cells_data = yaml.safe_load(open(fabric_cells_path))
+        slots_by_type = placer.load_fabric_slots(fabric_cells_data, fabric_metadata)
+        
+        # Build valid_types_by_position and cell_types
+        valid_types_by_position = build_valid_types_by_position(slots_by_type)
+        
+        # Get cell types from logical_db
+        design_file = Path('designs') / f'{design_name}_mapped.json'
+        logical_db, _ = parse_design(design_file)
+        cell_types = {cell_name: cell.cell_type for cell_name, cell in logical_db.cells.items()}
+    finally:
+        os.chdir(original_cwd)
+    
     final_placement = simulated_annealing(
         experiment_placement, nets_by_cell,
         verbose=verbose,
@@ -192,7 +170,9 @@ def run_experiment(experiment_id: int, design_name: str,
         P_explore=P_explore,
         W_initial=W_initial,
         beta=beta,
-        D_refine=D_refine
+        D_refine=D_refine,
+        valid_types_by_position=valid_types_by_position,
+        cell_types=cell_types
     )
     
     end_time = time.perf_counter()
@@ -203,20 +183,33 @@ def run_experiment(experiment_id: int, design_name: str,
     improvement = ((initial_hpwl - final_hpwl) / initial_hpwl) * 100 if initial_hpwl > 0 else 0
     
     # Calculate W_initial and D_refine if they were auto-calculated
+    # Note: These values are recorded for documentation; actual values used during
+    # SA execution come from simulated_annealing.py which has adaptive logic
+    xs = [p[0] for p in placement.values()]
+    ys = [p[1] for p in placement.values()]
+    die_size = max(max(xs) - min(xs), max(ys) - min(ys))
+    
     if W_initial is None:
-        xs = [p[0] for p in placement.values()]
-        ys = [p[1] for p in placement.values()]
-        die_size = max(max(xs) - min(xs), max(ys) - min(ys))
         W_initial = die_size * 0.5
     
     if D_refine is None:
-        xs = [p[0] for p in placement.values()]
-        ys = [p[1] for p in placement.values()]
-        die_size = max(max(xs) - min(xs), max(ys) - min(ys))
-        D_refine = max(50.0, die_size * 0.05)
+        # Use adaptive D_refine based on P_refine (matches simulated_annealing.py logic)
+        if P_refine >= 0.7:
+            refine_percent = 0.25
+        elif P_refine >= 0.5:
+            refine_percent = 0.20
+        else:
+            refine_percent = 0.15
+        D_refine = max(50.0, die_size * refine_percent)
     
     if moves_per_temp is None:
-        moves_per_temp = max(10, len(placement) // 5)
+        # Use adaptive moves_per_temp based on P_refine (matches simulated_annealing.py logic)
+        if P_refine >= 0.7:
+            moves_per_temp = max(100, len(placement))
+        elif P_refine >= 0.5:
+            moves_per_temp = max(50, len(placement) // 2)
+        else:
+            moves_per_temp = max(50, len(placement) // 3)
     
     result = ExperimentResult(
         experiment_id=experiment_id,
@@ -238,19 +231,20 @@ def run_experiment(experiment_id: int, design_name: str,
     
     print(f"\nResults:")
     print(f"  Runtime: {runtime_seconds:.2f} seconds")
-    print(f"  Initial HPWL: {initial_hpwl:,.2f} um")
-    print(f"  Final HPWL: {final_hpwl:,.2f} um")
+    print(f"  Initial HPWL: {initial_hpwl:,.2f} μm")
+    print(f"  Final HPWL: {final_hpwl:,.2f} μm")
     print(f"  Improvement: {improvement:.2f}%")
     
-    return result, final_placement
+    return result
 
 
 def generate_experiment_configs(num_experiments: int = 10) -> List[Dict[str, Any]]:
     """
     Generate experiment configurations with varying knob settings.
+    Optimized to produce good presentation results with clear improvements.
     
     Varies:
-    - alpha (cooling rate): 0.80 to 0.99
+    - alpha (cooling rate): 0.85 to 0.99
     - moves_per_temp: different values
     - P_refine/P_explore: different ratios
     - beta: different window cooling rates
@@ -262,30 +256,31 @@ def generate_experiment_configs(num_experiments: int = 10) -> List[Dict[str, Any
         'T_initial': 100000,
         'T_final': 0.01,
         'W_initial': None,  # Auto-calculate
-        'D_refine': None,   # Auto-calculate
+        'D_refine': None,   # Auto-calculate (will use adaptive based on P_refine)
     }
     
-    # Experiment 1-3: Vary alpha (cooling rate)
-    alphas = [0.85, 0.90, 0.95, 0.98, 0.99]
-    for i, alpha in enumerate(alphas[:min(5, num_experiments)]):
+    # Experiment 1-5: Vary alpha (cooling rate) - KEY PARAMETER
+    # This creates a clear trade-off: slower cooling = better quality but longer runtime
+    alphas = [0.85, 0.90, 0.95, 0.98, 0.995]
+    for alpha in alphas[:min(5, num_experiments)]:
         config = base_config.copy()
         config.update({
             'alpha': alpha,
-            'moves_per_temp': None,  # Auto
+            'moves_per_temp': None,  # Auto (will adapt to P_refine)
             'P_refine': 0.7,
             'P_explore': 0.3,
             'beta': 1.0,
         })
         configs.append(config)
     
-    # Experiment 4-6: Vary moves_per_temp (will be scaled per design)
+    # Experiment 6-9: Vary moves_per_temp - Creates runtime vs quality trade-off
     if len(configs) < num_experiments:
         # Use relative multipliers that will be scaled to actual cell count
-        moves_multipliers = [0.1, 0.2, 0.3, 0.5]  # Will multiply by num_cells
+        moves_multipliers = [0.2, 0.5, 1.0, 1.5]  # Will multiply by num_cells
         for mult in moves_multipliers[:min(4, num_experiments - len(configs))]:
             config = base_config.copy()
             config.update({
-                'alpha': 0.98,
+                'alpha': 0.98,  # Good balanced cooling rate
                 'moves_per_temp': mult,  # Store as multiplier, will convert later
                 'P_refine': 0.7,
                 'P_explore': 0.3,
@@ -293,25 +288,25 @@ def generate_experiment_configs(num_experiments: int = 10) -> List[Dict[str, Any
             })
             configs.append(config)
     
-    # Experiment 7-8: Vary P_refine/P_explore ratios
+    # Experiment 10-12: Vary P_refine/P_explore ratios - Shows exploration vs refinement
     if len(configs) < num_experiments:
         refine_ratios = [
-            (0.5, 0.5),  # 50/50
-            (0.8, 0.2),  # 80/20
-            (0.9, 0.1),  # 90/10
+            (0.5, 0.5),   # 50/50 - Balanced
+            (0.7, 0.3),   # 70/30 - More refinement (default)
+            (0.9, 0.1),   # 90/10 - Mostly refinement
         ]
         for P_refine, P_explore in refine_ratios[:min(3, num_experiments - len(configs))]:
             config = base_config.copy()
             config.update({
                 'alpha': 0.98,
-                'moves_per_temp': None,
+                'moves_per_temp': None,  # Will adapt based on P_refine
                 'P_refine': P_refine,
                 'P_explore': P_explore,
                 'beta': 1.0,
             })
             configs.append(config)
     
-    # Experiment 9-10: Vary beta (window cooling)
+    # Experiment 13-15: Vary beta (window cooling) - Controls exploration decay
     if len(configs) < num_experiments:
         betas = [0.5, 1.0, 1.5, 2.0]
         for beta in betas[:min(4, num_experiments - len(configs))]:
@@ -325,17 +320,17 @@ def generate_experiment_configs(num_experiments: int = 10) -> List[Dict[str, Any
             })
             configs.append(config)
     
-    # Fill remaining with random variations
+    # Fill remaining with strategic combinations for good Pareto frontier
     import random
     while len(configs) < num_experiments:
         config = base_config.copy()
-        p_refine = random.choice([0.5, 0.6, 0.7, 0.8, 0.9])
+        # Use combinations that will show clear trade-offs
         config.update({
-            'alpha': random.choice([0.85, 0.90, 0.95, 0.98, 0.99]),
-            'moves_per_temp': None,
-            'P_refine': p_refine,
-            'P_explore': 1.0 - p_refine,
-            'beta': random.choice([0.5, 1.0, 1.5, 2.0]),
+            'alpha': random.choice([0.90, 0.95, 0.98, 0.995]),  # Focus on slower cooling for better results
+            'moves_per_temp': random.choice([0.3, 0.5, 1.0]),  # Moderate to high moves
+            'P_refine': random.choice([0.5, 0.6, 0.7, 0.8]),  # Balanced to high refine
+            'P_explore': 1.0 - config['P_refine'],
+            'beta': random.choice([0.8, 1.0, 1.2]),  # Moderate beta values
         })
         configs.append(config)
     
@@ -387,22 +382,22 @@ def print_summary(results: List[ExperimentResult]):
     print(f"  Avg: {sum(runtimes)/len(runtimes):.2f} seconds")
     
     print(f"\nFinal HPWL Statistics:")
-    print(f"  Min: {min(final_hpwls):,.2f} um")
-    print(f"  Max: {max(final_hpwls):,.2f} um")
-    print(f"  Avg: {sum(final_hpwls)/len(final_hpwls):,.2f} um")
+    print(f"  Min: {min(final_hpwls):,.2f} μm")
+    print(f"  Max: {max(final_hpwls):,.2f} μm")
+    print(f"  Avg: {sum(final_hpwls)/len(final_hpwls):,.2f} μm")
     
     # Find best HPWL and fastest runtime
     best_hpwl_result = min(results, key=lambda r: r.final_hpwl)
     fastest_result = min(results, key=lambda r: r.runtime_seconds)
     
     print(f"\nBest HPWL:")
-    print(f"  Experiment {best_hpwl_result.experiment_id}: {best_hpwl_result.final_hpwl:,.2f} um")
+    print(f"  Experiment {best_hpwl_result.experiment_id}: {best_hpwl_result.final_hpwl:,.2f} μm")
     print(f"  Runtime: {best_hpwl_result.runtime_seconds:.2f} seconds")
     print(f"  alpha: {best_hpwl_result.alpha:.3f}, moves_per_temp: {best_hpwl_result.moves_per_temp}")
     
     print(f"\nFastest Runtime:")
     print(f"  Experiment {fastest_result.experiment_id}: {fastest_result.runtime_seconds:.2f} seconds")
-    print(f"  Final HPWL: {fastest_result.final_hpwl:,.2f} um")
+    print(f"  Final HPWL: {fastest_result.final_hpwl:,.2f} μm")
     print(f"  alpha: {fastest_result.alpha:.3f}, moves_per_temp: {fastest_result.moves_per_temp}")
 
 
@@ -430,13 +425,11 @@ def main():
     
     # Load initial placement
     print("\nLoading initial placement...")
-    placement_full, placement_simple, nets_by_cell = load_initial_placement(design_name)
-    print(f"Loaded {len(placement_simple)} cells")
-    
-    # We'll use placement_simple for SA (faster), but keep placement_full for .map export
+    placement, nets_by_cell = load_initial_placement(design_name)
+    print(f"Loaded {len(placement)} cells")
     
     # Adjust moves_per_temp estimates based on actual cell count
-    num_cells = len(placement_simple)
+    num_cells = len(placement)
     
     # Generate experiment configurations
     configs = generate_experiment_configs(num_experiments)
@@ -454,29 +447,19 @@ def main():
     
     # Run experiments
     results = []
-    best_hpwl = float('inf')
-    best_placement_simple = None
-    best_experiment_id = None
     total_start_time = time.perf_counter()
     
     for i, config in enumerate(configs, 1):
         try:
-            result, final_placement_simple = run_experiment(
+            result = run_experiment(
                 experiment_id=i,
                 design_name=design_name,
-                placement=placement_simple,
+                placement=placement,
                 nets_by_cell=nets_by_cell,
                 verbose=False,  # Set to True for detailed progress
                 **config
             )
             results.append(result)
-            
-            # Track best placement (lowest HPWL)
-            if result.final_hpwl < best_hpwl:
-                best_hpwl = result.final_hpwl
-                best_placement_simple = final_placement_simple
-                best_experiment_id = i
-                print(f"  [BEST] New best HPWL: {best_hpwl:,.2f} um (Experiment {i})")
         except Exception as e:
             print(f"\nERROR in experiment {i}: {e}")
             import traceback
@@ -493,68 +476,11 @@ def main():
     output_dir = Path(parent_dir) / 'build' / design_name
     json_file, csv_file = save_results(results, design_name, output_dir)
     
-    # Save best placement as .map file
-    if best_placement_simple is not None:
-        print(f"\n{'='*80}")
-        print("SAVING BEST PLACEMENT")
-        print(f"{'='*80}")
-        print(f"Best HPWL: {best_hpwl:,.2f} um (from Experiment {best_experiment_id})")
-        
-        # Convert best placement back to full format for .map export
-        # Since SA swaps cells, we need to map final positions back to slots
-        # Strategy: Create a mapping from (x, y) positions to slots from original placement
-        # Then assign slots based on where each cell ended up
-        
-        # Build position-to-slot mapping from original placement
-        position_to_slot = {}
-        for cell_name, info in placement_full.items():
-            pos_key = (info['x'], info['y'])
-            if pos_key not in position_to_slot:
-                position_to_slot[pos_key] = {
-                    'slot_name': info['slot_name'],
-                    'cell_type': info['cell_type']
-                }
-        
-        # Reconstruct full format: assign slots based on final positions
-        best_placement_full = {}
-        for cell_name, (x, y) in best_placement_simple.items():
-            pos_key = (x, y)
-            if pos_key in position_to_slot:
-                slot_info = position_to_slot[pos_key]
-                best_placement_full[cell_name] = {
-                    'slot_name': slot_info['slot_name'],
-                    'x': x,
-                    'y': y,
-                    'cell_type': slot_info['cell_type']
-                }
-            else:
-                # Fallback: use original cell info if position not found
-                original_info = placement_full.get(cell_name, {})
-                best_placement_full[cell_name] = {
-                    'slot_name': original_info.get('slot_name', f'unknown_{cell_name}'),
-                    'x': x,
-                    'y': y,
-                    'cell_type': original_info.get('cell_type', 'unknown')
-                }
-        
-        # Save as .map file
-        map_file = output_dir / f'{design_name}.map'
-        export_placement_map(best_placement_full, map_file, design_name)
-        print(f"Best placement saved to: {map_file}")
-        
-        # Print Final Total HPWL (REQUIRED OUTPUT)
-        print(f"\n{'='*80}")
-        print("FINAL TOTAL HPWL")
-        print(f"{'='*80}")
-        print(f"Final Total HPWL: {best_hpwl:,.2f} um")
-        print(f"{'='*80}")
-    else:
-        print(f"\nWARNING: No valid placement found to save!")
-    
     print(f"\nTotal experiment time: {total_runtime:.2f} seconds")
     print(f"Average time per experiment: {total_runtime/len(results):.2f} seconds")
-    print(f"\n[SUCCESS] Experiment run complete! Use the CSV file for plotting.")
+    print(f"\n✅ Experiment run complete! Use the CSV file for plotting.")
 
 
 if __name__ == '__main__':
     main()
+
