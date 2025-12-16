@@ -190,6 +190,43 @@ visualize_placement: $(DESIGN_JSON) | $(BUILD_DIR)/$(DESIGN)
 	fi
 
 # ==============================================================================
+# SA Analysis & Export
+# ==============================================================================
+
+.PHONY: analyze-sa
+analyze-sa: $(DESIGN_JSON) $(FABRIC_YAML) $(FABRIC_CELLS_YAML) | $(BUILD_DIR)/$(DESIGN)
+	@echo ""
+	@echo "================================================================================"
+	@echo "SA ANALYSIS: Running experiments and exporting results for $(DESIGN)"
+	@echo "================================================================================"
+	$(PYTHON) export_sa_analysis.py $(DESIGN) --num-experiments 15 --min-sa-improvement 5
+
+.PHONY: analyze-sa-all
+analyze-sa-all:
+	@echo ""
+	@echo "================================================================================"
+	@echo "SA ANALYSIS: Running for all designs"
+	@echo "================================================================================"
+	@for design in $(DESIGNS); do \
+		echo ""; \
+		echo ">>> Analyzing: $$design"; \
+		$(MAKE) analyze-sa DESIGN=$$design || exit 1; \
+	done
+
+.PHONY: export-sa
+export-sa: $(DESIGN_JSON) | $(BUILD_DIR)/$(DESIGN)
+	@if [ ! -f $(BUILD_DIR)/$(DESIGN)/$(DESIGN)_sa_experiments.json ]; then \
+		echo "Error: No SA experiment results found for $(DESIGN)"; \
+		echo "Run 'make analyze-sa DESIGN=$(DESIGN)' first"; \
+		exit 1; \
+	fi
+	@echo ""
+	@echo "================================================================================"
+	@echo "EXPORTING SA RESULTS: $(DESIGN)"
+	@echo "================================================================================"
+	$(PYTHON) export_sa_analysis.py $(DESIGN) --export-only
+
+# ==============================================================================
 # Phase 3: CTS & ECO Generation
 # ==============================================================================
 
@@ -265,10 +302,15 @@ help:
 	@echo "Single Design Targets:"
 	@echo "  make validate DESIGN=<name> - Validate a design on the fabric"
 	@echo "  make place DESIGN=<name>    - Place a design (greedy placer)"
-	@echo "  make sa DESIGN=<name>      - Optimize placement with simulated annealing"
+	@echo "  make sa DESIGN=<name>       - Optimize placement with simulated annealing"
 	@echo "  make eco DESIGN=<name>      - Generate CTS and ECO netlist"
 	@echo "  make visualize              - Generate fabric layout plot"
 	@echo "  make visualize_placement DESIGN=<name> - Generate density heatmap & histogram"
+	@echo ""
+	@echo "SA Analysis Targets:"
+	@echo "  make analyze-sa DESIGN=<name>  - Run SA experiments & export Excel + graphs"
+	@echo "  make analyze-sa-all            - Run SA analysis for all designs"
+	@echo "  make export-sa DESIGN=<name>   - Export existing SA results to Excel"
 	@echo ""
 	@echo "Utility:"
 	@echo "  make clean                  - Remove all generated files"
@@ -283,14 +325,20 @@ help:
 	@echo "  make all                                    # Complete flow for all designs"
 	@echo "  make validate DESIGN=6502                  # Validate 6502 design"
 	@echo "  make place DESIGN=6502                     # Place 6502 design"
-	@echo "  make sa DESIGN=6502                         # Optimize 6502 placement"
-	@echo "  make eco DESIGN=6502                        # Generate CTS & ECO for 6502"
+	@echo "  make sa DESIGN=6502                        # Optimize 6502 placement"
+	@echo "  make eco DESIGN=6502                       # Generate CTS & ECO for 6502"
+	@echo "  make analyze-sa DESIGN=6502                # Run SA analysis for 6502"
 	@echo "  make phase2_all                            # Place all designs"
 	@echo ""
 	@echo "File Dependencies:"
 	@echo "  Phase 1: Requires fabric/*.yaml and designs/*_mapped.json"
 	@echo "  Phase 2: Requires Phase 1 complete, generates .map files"
 	@echo "  Phase 3: Requires Phase 2 complete (.map files)"
+	@echo ""
+	@echo "SA Analysis Output (in build/<design>/):"
+	@echo "  - sa_experiments.xlsx       - Excel with raw data & summary statistics"
+	@echo "  - sa_*_vs_hpwl.png          - Parameter-specific HPWL graphs"
+	@echo "  - sa_knob_analysis.png      - Runtime vs HPWL Pareto plot"
 	@echo ""
 
 # ==============================================================================
