@@ -771,11 +771,25 @@ def save_placement_map_text(placement: Dict[str, Dict[str, Any]],
 def main():
     """Main function to run the placer"""
     if len(sys.argv) < 2:
-        print("Usage: python placer.py <design_name>")
+        print("Usage: python placer.py <design_name> [options]")
         print("Example: python placer.py 6502")
+        print("\nOptions:")
+        print("  --export-analysis       Run SA experiments and export analysis")
+        print("  --min-sa-improvement N  Minimum SA improvement threshold (default: 5%)")
         sys.exit(1)
     
     design_name = sys.argv[1]
+    
+    # Parse optional arguments
+    export_analysis = '--export-analysis' in sys.argv
+    min_sa_improvement = 5.0
+    if '--min-sa-improvement' in sys.argv:
+        try:
+            idx = sys.argv.index('--min-sa-improvement')
+            if idx + 1 < len(sys.argv):
+                min_sa_improvement = float(sys.argv[idx + 1])
+        except (ValueError, IndexError):
+            pass
     total_start_time = time.time()
     
     print("="*80)
@@ -899,6 +913,29 @@ def main():
     print(f"Average time per cell: {total_elapsed/len(placement)*1000:.2f}ms")
     print(f"Placement file: {placement_output}")
     print("="*80)
+    
+    # Run SA analysis if requested
+    if export_analysis:
+        print("\n" + "="*80)
+        print("RUNNING SA ANALYSIS (--export-analysis)")
+        print("="*80)
+        try:
+            import subprocess
+            script_path = Path(parent_dir) / 'export_sa_analysis.py'
+            if script_path.exists():
+                cmd = [
+                    sys.executable, str(script_path), design_name,
+                    '--num-experiments', '15',
+                    '--min-sa-improvement', str(min_sa_improvement)
+                ]
+                subprocess.run(cmd, cwd=parent_dir, check=True)
+            else:
+                print(f"Warning: export_sa_analysis.py not found at {script_path}")
+                print("Run 'python export_sa_analysis.py <design>' separately.")
+        except subprocess.CalledProcessError as e:
+            print(f"Error running SA analysis: {e}")
+        except Exception as e:
+            print(f"Error: {e}")
 
 
 if __name__ == '__main__':

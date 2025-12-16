@@ -1,0 +1,293 @@
+# Structured ASIC Place and Route Flow
+
+A complete Place and Route (PnR) flow for Structured ASIC designs, featuring greedy placement, simulated annealing optimization, clock tree synthesis (CTS), and ECO generation.
+
+## Overview
+
+This project implements a multi-phase PnR flow:
+
+1. **Phase 1: Validation & Visualization** - Validate designs against fabric constraints
+2. **Phase 2: Placement** - Greedy I/O-driven placement + Simulated Annealing optimization
+3. **Phase 3: CTS & ECO** - Clock tree synthesis and Engineering Change Order generation
+
+## Quick Start
+
+```bash
+# Run complete flow for all designs
+make all
+
+# Run for a specific design
+make place DESIGN=6502
+make sa DESIGN=6502
+make eco DESIGN=6502
+
+# Run SA analysis with experiments
+make analyze-sa DESIGN=6502
+```
+
+## Directory Structure
+
+```
+Structured_ASIC/
+├── src/                    # Core source files
+│   ├── placer.py          # Greedy I/O-driven placer
+│   ├── simulated_annealing.py  # SA optimization
+│   ├── eco_generator.py   # CTS and ECO generation
+│   ├── validator.py       # Design validation
+│   └── visualize.py       # Visualization utilities
+├── fabric/                 # Fabric definition files
+│   ├── fabric.yaml        # Fabric metadata
+│   ├── fabric_cells.yaml  # Cell positions
+│   └── pins.yaml          # I/O pin positions
+├── designs/               # Design netlists
+│   └── *_mapped.json      # Technology-mapped designs
+├── build/                 # Output directory (per design)
+│   └── <design>/
+│       ├── *.map          # Placement mapping
+│       ├── *_final.v      # Final Verilog netlist
+│       ├── sa_experiments.xlsx  # SA analysis results
+│       └── *.png          # Visualization plots
+├── export_sa_analysis.py  # SA experiment analysis tool
+├── run_sa_experiments.py  # SA experiment runner
+├── plot_sa_experiments.py # SA results plotter
+└── Makefile               # Build automation
+```
+
+## SA Analysis & Export (Task 1.D)
+
+### Running SA Experiments
+
+Run comprehensive SA parameter exploration with Excel export:
+
+```bash
+# Run SA analysis for a design (15 experiments by default)
+make analyze-sa DESIGN=6502
+
+# Run for all designs
+make analyze-sa-all
+
+# Export existing results only (no new experiments)
+make export-sa DESIGN=6502
+```
+
+### Direct Script Usage
+
+```bash
+# Run with custom options
+python export_sa_analysis.py <design_name> [options]
+
+# Options:
+#   --num-experiments N      Number of experiments (default: 15)
+#   --min-sa-improvement P   Minimum improvement threshold % (default: 5)
+#   --export-only            Only export existing results
+#   --aggressive-retry       Retry with aggressive params if improvement is low
+
+# Examples:
+python export_sa_analysis.py 6502 --num-experiments 20 --min-sa-improvement 10
+python export_sa_analysis.py arith --export-only
+```
+
+### Output Files
+
+All SA analysis outputs are saved to `build/<design_name>/`:
+
+| File | Description |
+|------|-------------|
+| `sa_experiments.xlsx` | Excel workbook with raw data and summary statistics |
+| `sa_cooling_rate_vs_hpwl.png` | Impact of cooling rate (α) on HPWL |
+| `sa_moves_per_temp_vs_hpwl.png` | Impact of moves per temperature on HPWL |
+| `sa_initial_temp_vs_hpwl.png` | Impact of initial temperature on HPWL |
+| `sa_refine_prob_vs_hpwl.png` | Impact of refine probability on HPWL |
+| `sa_window_vs_hpwl.png` | Impact of exploration window on HPWL |
+| `sa_knob_analysis.png` | Runtime vs HPWL scatter with Pareto frontier |
+| `<design>_sa_experiments.json` | Raw experiment data (JSON) |
+| `<design>_sa_experiments.csv` | Raw experiment data (CSV) |
+
+### Excel Format
+
+#### Sheet 1: Raw Experiments Data
+
+| Column | Description |
+|--------|-------------|
+| Experiment_ID | Unique experiment identifier |
+| T_initial | Initial temperature |
+| Cooling_Rate_Alpha | Cooling rate (α) |
+| Moves_Per_Temp_N | Moves per temperature step |
+| Refine_Prob | Probability of refine (local) move |
+| Explore_Prob | Probability of explore (windowed) move |
+| W_initial | Initial exploration window size (μm) |
+| Window_Cooling_Beta | Window cooling rate (β) |
+| Greedy_HPWL_um | HPWL after greedy placement, before SA (μm) |
+| Final_HPWL_um | HPWL after SA optimization (μm) |
+| Improvement_Percent | `(Greedy - Final) / Greedy * 100` |
+| Runtime_seconds | SA execution time |
+| Notes | Tags: `LOW_IMPROVEMENT`, `HIGH_IMPROVEMENT`, `AGGRESSIVE_RETRY` |
+
+#### Sheet 2: Summary Statistics
+
+- **Metric Statistics**: Min, Max, Mean, Median, Std_Dev for each metric
+- **Best Configurations**: Best HPWL, Fastest Runtime, Highest Improvement
+- **Improvement Summary**: Average and maximum SA improvement percentages
+
+### SA Improvement Metrics
+
+The SA improvement is calculated as:
+
+```
+Improvement_Percent = (Greedy_HPWL - Final_HPWL) / Greedy_HPWL × 100
+```
+
+- **Greedy_HPWL**: Wire length immediately after greedy placement (baseline)
+- **Final_HPWL**: Wire length after SA optimization
+- **Minimum Threshold**: Configurable via `--min-sa-improvement` (default: 5%)
+
+Experiments with improvement below the threshold are tagged as `LOW_IMPROVEMENT` in the Notes column. The console output includes:
+
+```
+Average SA improvement: X.XX% over greedy
+Best improvement: Y.YY% (Experiment_ID=Z)
+```
+
+### SA Parameters Explored
+
+| Parameter | Range | Description |
+|-----------|-------|-------------|
+| Cooling Rate (α) | 0.85 - 0.995 | Temperature decay rate per iteration |
+| Moves per Temp (N) | N/5 - 2N | Number of swap attempts per temperature |
+| Refine Probability | 0.5 - 0.9 | Probability of local (refine) moves |
+| Window Cooling (β) | 0.5 - 2.0 | Exploration window decay exponent |
+| Initial Temperature | 10K - 1M | Starting temperature |
+
+## Makefile Targets
+
+### Main Targets
+
+| Target | Description |
+|--------|-------------|
+| `make all` | Run complete flow (Phase 1+2+3) for all designs |
+| `make phase1_all` | Validate all designs + generate fabric layout |
+| `make phase2_all` | Place all designs (greedy + SA) + visualizations |
+| `make phase3_all` | Generate CTS & ECO for all designs |
+
+### Single Design Targets
+
+| Target | Description |
+|--------|-------------|
+| `make validate DESIGN=<name>` | Validate a design on the fabric |
+| `make place DESIGN=<name>` | Place a design (greedy placer) |
+| `make sa DESIGN=<name>` | Optimize placement with SA |
+| `make eco DESIGN=<name>` | Generate CTS and ECO netlist |
+| `make visualize` | Generate fabric layout plot |
+| `make visualize_placement DESIGN=<name>` | Generate density heatmap |
+
+### SA Analysis Targets
+
+| Target | Description |
+|--------|-------------|
+| `make analyze-sa DESIGN=<name>` | Run SA experiments & export Excel + graphs |
+| `make analyze-sa-all` | Run SA analysis for all designs |
+| `make export-sa DESIGN=<name>` | Export existing SA results to Excel |
+
+### Utility
+
+| Target | Description |
+|--------|-------------|
+| `make clean` | Remove all generated files |
+| `make help` | Show help message |
+
+## Available Designs
+
+- `6502` - MOS 6502 processor
+- `aes_128` - AES-128 encryption core
+- `arith` - Arithmetic unit
+- `z80` - Zilog Z80 processor
+
+## Dependencies
+
+### Required
+
+- Python 3.7+
+- NumPy
+- PyYAML
+
+### Optional (for SA Analysis)
+
+- pandas (`pip install pandas`)
+- openpyxl (`pip install openpyxl`) - for Excel export
+- matplotlib (`pip install matplotlib`) - for graph generation
+
+Install all dependencies:
+
+```bash
+pip install numpy pandas openpyxl matplotlib pyyaml
+```
+
+## Workflow
+
+### Standard Flow
+
+```bash
+# 1. Validate design
+make validate DESIGN=6502
+
+# 2. Run greedy placement
+make place DESIGN=6502
+
+# 3. Optimize with SA
+make sa DESIGN=6502
+
+# 4. Generate ECO
+make eco DESIGN=6502
+```
+
+### With SA Analysis
+
+```bash
+# 1. Validate and place
+make validate DESIGN=6502
+make place DESIGN=6502
+
+# 2. Run SA experiments and generate analysis
+make analyze-sa DESIGN=6502
+
+# 3. Review results in:
+#    - build/6502/sa_experiments.xlsx
+#    - build/6502/sa_*_vs_hpwl.png
+
+# 4. Generate ECO with optimized placement
+make eco DESIGN=6502
+```
+
+## Output Examples
+
+### Console Output (SA Analysis)
+
+```
+================================================================================
+SA IMPROVEMENT SUMMARY
+================================================================================
+
+Average SA improvement: 8.45% over greedy
+Best improvement: 15.23% (Experiment_ID=7)
+
+Configuration for best improvement:
+  Cooling Rate (α): 0.995
+  Moves per Temp (N): 200
+  Refine Prob: 70.0%
+  Window Cooling (β): 1.00
+```
+
+### Generated Graphs
+
+The SA analysis generates 6 PNG graphs:
+
+1. **Cooling Rate vs HPWL** - Shows how slower cooling improves quality
+2. **Moves per Temp vs HPWL** - Shows trade-off between runtime and quality
+3. **Initial Temp vs HPWL** - Shows impact of starting temperature
+4. **Refine Prob vs HPWL** - Shows local vs global search balance
+5. **Window Size vs HPWL** - Shows exploration scope impact
+6. **Runtime vs HPWL** - Pareto frontier identifying optimal configurations
+
+## License
+
+This project is part of the Structured ASIC coursework.
