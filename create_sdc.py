@@ -20,6 +20,7 @@ def get_design_ports_from_verilog(verilog_file: Path):
     input_ports = []
     output_ports = []
     clock_port = None
+    reset_port = None
     
     with open(verilog_file, 'r', encoding='utf-8') as f:
         in_module = False
@@ -51,6 +52,8 @@ def get_design_ports_from_verilog(verilog_file: Path):
                 
                 if port_name.lower() in ['clk', 'clock']:
                     clock_port = port_name
+                elif port_name.lower() in ['rst', 'reset', 'rst_n', 'reset_n', 'rst_b', 'reset_b']:
+                    reset_port = port_name
                 else:
                     input_ports.append(port_name)
             
@@ -62,11 +65,11 @@ def get_design_ports_from_verilog(verilog_file: Path):
                 port_name = port_part.split()[0] if port_part.split() else port_part
                 output_ports.append(port_name)
     
-    return clock_port, sorted(input_ports), sorted(output_ports)
+    return clock_port, reset_port, sorted(input_ports), sorted(output_ports)
 
 
 def generate_sdc(design_name: str, clock_period_ns: float, 
-                 clock_port: str, input_ports: list, output_ports: list,
+                 clock_port: str, reset_port: str, input_ports: list, output_ports: list,
                  output_file: Path):
     """Generate SDC file"""
     
@@ -99,9 +102,10 @@ def generate_sdc(design_name: str, clock_period_ns: float,
             f.write("\n")
         
         # Set false paths for reset
-        f.write(f"# Set false paths for asynchronous signals\n")
-        f.write(f"set_false_path -from [get_ports rst_n]\n")
-        f.write(f"set_false_path -from [get_ports rst_n] -to [all_registers]\n\n")
+        if reset_port:
+            f.write(f"# Set false paths for asynchronous signals\n")
+            f.write(f"set_false_path -from [get_ports {reset_port}]\n")
+            f.write(f"set_false_path -from [get_ports {reset_port}] -to [all_registers]\n\n")
         
         # Set clock uncertainty
         f.write(f"# Set clock uncertainty\n")
@@ -141,7 +145,7 @@ def main():
     verilog_file = build_dir / f'{design_name}_final.v'
     if verilog_file.exists():
         print("\nExtracting ports from Verilog file...")
-        clock_port, input_ports, output_ports = get_design_ports_from_verilog(verilog_file)
+        clock_port, reset_port, input_ports, output_ports = get_design_ports_from_verilog(verilog_file)
     else:
         # Fallback to JSON (slower)
         design_file = Path('designs') / f'{design_name}_mapped.json'
@@ -157,11 +161,14 @@ def main():
         input_ports = []
         output_ports = []
         clock_port = None
+        reset_port = None
         for port_name, port_info in ports.items():
             direction = port_info.get('direction', 'input')
             if direction == 'input':
                 if port_name.lower() in ['clk', 'clock']:
                     clock_port = port_name
+                elif port_name.lower() in ['rst', 'reset', 'rst_n', 'reset_n', 'rst_b', 'reset_b']:
+                    reset_port = port_name
                 else:
                     input_ports.append(port_name)
             elif direction == 'output':
@@ -170,12 +177,14 @@ def main():
         output_ports = sorted(output_ports)
     
     print(f"  Clock: {clock_port}")
+    if reset_port:
+        print(f"  Reset: {reset_port}")
     print(f"  Inputs: {len(input_ports)}")
     print(f"  Outputs: {len(output_ports)}")
     
     print("\nGenerating SDC file...")
     build_dir.mkdir(parents=True, exist_ok=True)
-    generate_sdc(design_name, clock_period_ns, clock_port, input_ports, output_ports, output_file)
+    generate_sdc(design_name, clock_period_ns, clock_port, reset_port, input_ports, output_ports, output_file)
     
     print(f"\n✓ Generated: {output_file}")
     print("="*80)
