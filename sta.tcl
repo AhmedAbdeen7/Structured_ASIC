@@ -1,134 +1,80 @@
-#!/usr/bin/env openroad
-# Phase 5: Static Timing Analysis Script
-#
-# Generic Tcl script for OpenROAD that performs STA:
-# - Loads LIB, _renamed.v, .spef, and .sdc files
-# - Runs report_timing -setup -n 100
-# - Runs report_timing -hold -n 100
-# - Runs report_clock_skew
-#
-# Uses environment variables:
-#   $::env(DESIGN_NAME) - Design name (e.g., "6502")
-#   $::env(LIB_FILE) - Path to Liberty file (default: fabric/fabric.lib)
-#   $::env(VERILOG_FILE) - Path to Verilog file (default: build/$DESIGN_NAME/${DESIGN_NAME}_renamed.v)
-#   $::env(SPEF_FILE) - Path to SPEF file (default: build/$DESIGN_NAME/${DESIGN_NAME}.spef)
-#   $::env(SDC_FILE) - Path to SDC file (default: build/$DESIGN_NAME/${DESIGN_NAME}.sdc)
-#
-# Usage:
-#   export DESIGN_NAME=6502
-#   openroad sta.tcl
+# sta.tcl - Static Timing Analysis script for OpenROAD
 
-# Check required environment variable
-if {![info exists ::env(DESIGN_NAME)]} {
-    puts "Error: DESIGN_NAME environment variable not set"
-    puts "Usage: export DESIGN_NAME=<design_name>"
-    puts "       openroad sta.tcl"
-    exit 1
+# Get design name from environment variable
+set DESIGN_NAME $::env(DESIGN_NAME)
+if {![info exists DESIGN_NAME]} {
+  puts "Error: DESIGN_NAME environment variable not set."
+  exit 1
 }
 
-set design_name $::env(DESIGN_NAME)
+# Define paths
+set BUILD_DIR [file join "build" $DESIGN_NAME]
+set DESIGN_FILE_PREFIX [file join $BUILD_DIR $DESIGN_NAME]
+set FABRIC_DIR "fabric"
 
-# Set default file paths if not provided
-if {![info exists ::env(LIB_FILE)]} {
-    set ::env(LIB_FILE) "fabric/fabric.lib"
+set VERILOG_FILE "${DESIGN_FILE_PREFIX}_renamed.v"
+
+# Extract top-level module name from Verilog file
+set fp [open $VERILOG_FILE r]
+set verilog_content [read $fp]
+close $fp
+
+set top_module_name ""
+if {[regexp {\s*module\s+([a-zA-Z_][a-zA-Z0-9_]*)} $verilog_content dummy top_module_name]} {
+  puts "Detected top-level module: $top_module_name"
+} else {
+  puts "Error: Could not detect top-level module in $VERILOG_FILE. Assuming $DESIGN_NAME."
+  set top_module_name $DESIGN_NAME
 }
 
-if {![info exists ::env(VERILOG_FILE)]} {
-    set ::env(VERILOG_FILE) "build/${design_name}/${design_name}_renamed.v"
+# Check if required files exist
+if {![file exists [file join $FABRIC_DIR "sky130_fd_sc_hd__tt_025C_1v80.lib"]]} {
+  puts "Error: Liberty file not found at [file join $FABRIC_DIR "sky130_fd_sc_hd__tt_025C_1v80.lib"]"
+  exit 1
+}
+if {![file exists $VERILOG_FILE]} {
+  puts "Error: Renamed Verilog file not found at $VERILOG_FILE"
+  exit 1
+}
+if {![file exists "${DESIGN_FILE_PREFIX}.spef"]} {
+  puts "Error: SPEF file not found at ${DESIGN_FILE_PREFIX}.spef"
+  exit 1
+}
+if {![file exists "${DESIGN_FILE_PREFIX}.sdc"]} {
+  puts "Error: SDC file not found at ${DESIGN_FILE_PREFIX}.sdc"
+  exit 1
 }
 
-if {![info exists ::env(SPEF_FILE)]} {
-    set ::env(SPEF_FILE) "build/${design_name}/${design_name}.spef"
-}
+puts "Loading files for $DESIGN_NAME timing analysis..."
 
-if {![info exists ::env(SDC_FILE)]} {
-    set ::env(SDC_FILE) "build/${design_name}/${design_name}.sdc"
-}
+# Load Liberty files
+read_liberty [file join $FABRIC_DIR "sky130_fd_sc_hd__tt_025C_1v80.lib"]
 
-puts "================================================================================"
-puts "OpenROAD Static Timing Analysis"
-puts "Design: $design_name"
-puts "================================================================================"
-puts "Liberty file: $::env(LIB_FILE)"
-puts "Verilog file: $::env(VERILOG_FILE)"
-puts "SPEF file:    $::env(SPEF_FILE)"
-puts "SDC file:     $::env(SDC_FILE)"
-puts "================================================================================"
+# Load Verilog netlist
+read_verilog $VERILOG_FILE
 
-# Check if files exist
-if {![file exists $::env(LIB_FILE)]} {
-    puts "Error: Liberty file not found: $::env(LIB_FILE)"
-    exit 1
-}
+# Load SPEF (Standard Parasitic Exchange Format)
+read_spef "${DESIGN_FILE_PREFIX}.spef"
 
-if {![file exists $::env(VERILOG_FILE)]} {
-    puts "Error: Verilog file not found: $::env(VERILOG_FILE)"
-    puts "  Run rename.py first to generate the renamed Verilog file"
-    exit 1
-}
-
-if {![file exists $::env(SDC_FILE)]} {
-    puts "Error: SDC file not found: $::env(SDC_FILE)"
-    puts "  Run create_sdc.py first to generate the SDC file"
-    exit 1
-}
-
-# Note: SPEF file is optional (may not exist if routing hasn't been done)
-if {![file exists $::env(SPEF_FILE)]} {
-    puts "Warning: SPEF file not found: $::env(SPEF_FILE)"
-    puts "  STA will run without parasitics (pre-route timing)"
-}
-
-# Initialize OpenROAD
-puts "\n=== Initializing OpenROAD ==="
-read_liberty $::env(LIB_FILE)
-puts "  Read Liberty file"
-
-read_verilog $::env(VERILOG_FILE)
-puts "  Read Verilog file"
+# Load SDC (Synopsys Design Constraints)
+read_sdc "${DESIGN_FILE_PREFIX}.sdc"
 
 # Link design
-puts "\n=== Linking Design ==="
-link_design $design_name
-puts "  Design linked"
+link_design $top_module_name
 
-# Read SDC constraints
-puts "\n=== Reading SDC Constraints ==="
-read_sdc $::env(SDC_FILE)
-puts "  Read SDC file"
+puts "Performing timing analysis..."
 
-# Read SPEF if it exists
-if {[file exists $::env(SPEF_FILE)]} {
-    puts "\n=== Reading Parasitics ==="
-    read_spef $::env(SPEF_FILE)
-    puts "  Read SPEF file"
-} else {
-    puts "\n=== Skipping SPEF (pre-route timing) ==="
-    puts "  No parasitics loaded - using wire load models"
-}
+# Report setup timing
+report_timing -setup -n 100 > "${DESIGN_FILE_PREFIX}_setup.rpt"
+puts "Generated setup timing report: ${DESIGN_FILE_PREFIX}_setup.rpt"
 
-# Perform timing analysis
-puts "\n=== Performing Static Timing Analysis ==="
-
-# Report setup timing (worst 100 paths)
-puts "\n--- Setup Timing Report (worst 100 paths) ---"
-report_timing -setup -n 100
-
-# Report hold timing (worst 100 paths)
-puts "\n--- Hold Timing Report (worst 100 paths) ---"
-report_timing -hold -n 100
+# Report hold timing
+report_timing -hold -n 100 > "${DESIGN_FILE_PREFIX}_hold.rpt"
+puts "Generated hold timing report: ${DESIGN_FILE_PREFIX}_hold.rpt"
 
 # Report clock skew
-puts "\n--- Clock Skew Report ---"
-report_clock_skew
+report_clock_skew > "${DESIGN_FILE_PREFIX}_clock_skew.rpt"
+puts "Generated clock skew report: ${DESIGN_FILE_PREFIX}_clock_skew.rpt"
 
-# Additional summary reports
-puts "\n=== Timing Summary ==="
-report_timing_summary
-report_checks -path_delay min_max
-report_power
-
-puts "\n================================================================================"
-puts "Static Timing Analysis Complete"
-puts "================================================================================"
-
+puts "Timing analysis complete for $DESIGN_NAME."
+exit 0
