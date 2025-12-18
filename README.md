@@ -10,6 +10,71 @@ This project implements a multi-phase PnR flow:
 2. **Phase 2: Placement** - Greedy I/O-driven placement + Simulated Annealing optimization
 3. **Phase 3: CTS & ECO** - Clock tree synthesis and Engineering Change Order generation
 
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+
+-   **Git**: For cloning the repository.
+-   **Python 3.7+**: The core language for most scripts.
+-   **pip**: Python's package installer (usually comes with Python).
+-   **Make**: A build automation tool.
+    -   **Windows Users**: `make` is not native to PowerShell/CMD.
+        -   **Recommended**: Use [Git Bash](https://git-scm.com/download/win) (comes with Git for Windows) or a [WSL (Windows Subsystem for Linux)](https://docs.microsoft.com/en-us/windows/wsl/install) environment where `make` is available.
+        -   Alternatively, you can install `make` via [MSYS2](https://www.msys2.org/).
+
+### Python Dependencies
+
+Install the required Python packages:
+
+```bash
+pip install numpy pandas openpyxl matplotlib pyyaml
+```
+
+## OpenROAD Installation (Required for Routing and STA)
+
+OpenROAD is a powerful open-source place and route suite. For this project, you will need the OpenROAD tool for routing (`route.tcl`) and static timing analysis (`sta.tcl`).
+
+**Windows Users**: OpenROAD is primarily developed for Linux. The recommended way to run OpenROAD on Windows is via [WSL (Windows Subsystem for Linux)](https://docs.microsoft.com/en-us/windows/wsl/install) or a [Docker container](https://docs.docker.com/desktop/install/windows-install/).
+
+### Recommended: WSL (Windows Subsystem for Linux)
+
+1.  **Install WSL**: Follow Microsoft's guide to install WSL and a Linux distribution (e.g., Ubuntu).
+    ```bash
+    wsl --install
+    ```
+2.  **Install Linux Prerequisites**: Inside your WSL environment, install common build tools and dependencies.
+    ```bash
+    sudo apt update
+    sudo apt install -y build-essential autoconf libtool libtcl-dev tk-dev libcairo2-dev libx11-dev
+    ```
+3.  **Build OpenROAD**: Follow the official OpenROAD build instructions for Linux. Typically, this involves cloning the repository and building from source:
+    ```bash
+    git clone --recursive https://github.com/The-OpenROAD-Project/OpenROAD.git
+    cd OpenROAD
+    mkdir build
+    cd build
+    cmake ..
+    make -j$(nproc)
+    sudo make install
+    ```
+4.  **Add to PATH**: Ensure `openroad` executable is in your PATH. You might need to add `export PATH="/usr/local/bin:$PATH"` to your `~/.bashrc` or `~/.zshrc` in WSL.
+
+### Alternative: Docker
+
+1.  **Install Docker Desktop**: Download and install [Docker Desktop for Windows](https://docs.docker.com/desktop/install/windows-install/).
+2.  **Pull OpenROAD Image**: You can pull a pre-built OpenROAD Docker image. Consult the OpenROAD documentation for the latest official image.
+    ```bash
+    docker pull openroad/openroad:latest # (or a specific version)
+    ```
+3.  **Run OpenROAD via Docker**: You will need to mount your project directory into the Docker container to access your design files.
+    ```bash
+    docker run -it -v C:/path/to/your/Structured_ASIC-main:/project openroad/openroad:latest /bin/bash
+    # Inside the container:
+    cd /project
+    # Now you can run your tcl scripts with openroad
+    DESIGN_NAME=6502 openroad -metrics -no_init -tcl route.tcl
+    ```
+
 ## Quick Start
 
 ```bash
@@ -164,10 +229,12 @@ Best improvement: Y.YY% (Experiment_ID=Z)
 
 | Target | Description |
 |--------|-------------|
-| `make all` | Run complete flow (Phase 1+2+3) for all designs |
+| `make all` | Run complete flow (Phase 1+2+3+4+5) for all designs |
 | `make phase1_all` | Validate all designs + generate fabric layout |
 | `make phase2_all` | Place all designs (greedy + SA) + visualizations |
 | `make phase3_all` | Generate CTS & ECO for all designs |
+| `make phase4_all` | Rename Verilog instances & generate SDC for all designs |
+| `make phase_4_5_all` | Generate DEF, route, and perform STA for all designs |
 
 ### Single Design Targets
 
@@ -177,8 +244,13 @@ Best improvement: Y.YY% (Experiment_ID=Z)
 | `make place DESIGN=<name>` | Place a design (greedy placer) |
 | `make sa DESIGN=<name>` | Optimize placement with SA |
 | `make eco DESIGN=<name>` | Generate CTS and ECO netlist |
+| `make rename DESIGN=<name>` | Rename Verilog instances to physical slot names |
+| `make sdc DESIGN=<name>` | Generate SDC (Synopsys Design Constraints) file |
+| `make make_def DESIGN=<name>` | Generate DEF (Design Exchange Format) file |
+| `make route DESIGN=<name>` | Route the design using OpenROAD |
+| `make sta DESIGN=<name>` | Perform Static Timing Analysis using OpenROAD |
 | `make visualize` | Generate fabric layout plot |
-| `make visualize_placement DESIGN=<name>` | Generate density heatmap |
+| `make visualize_placement DESIGN=<name>` | Generate density heatmap & histogram |
 
 ### SA Analysis Targets
 
@@ -258,6 +330,19 @@ make analyze-sa DESIGN=6502
 make eco DESIGN=6502
 ```
 
+## Machine Specifications
+
+To ensure reproducibility and provide context for performance numbers, please record your machine's specifications here. If using a laptop, ensure it is connected to power during performance-critical runs.
+
+-   **Operating System**: (e.g., Windows 10, Ubuntu 22.04 LTS)
+-   **CPU**: (e.g., Intel Core i7-12700H, AMD Ryzen 7 5800X)
+-   **CPU Cores/Threads**: (e.g., 14 Cores / 20 Threads)
+-   **Memory (RAM)**: (e.g., 32 GB DDR4)
+-   **Storage**: (e.g., NVMe SSD)
+-   **GPU (if applicable)**: (e.g., NVIDIA GeForce RTX 3060)
+-   **Python Version**: (e.g., Python 3.9.7)
+-   **OpenROAD Version**: (e.g., OpenROAD v2.0-27048-g12f5d705e1)
+
 ## Output Examples
 
 ### Console Output (SA Analysis)
@@ -287,6 +372,82 @@ The SA analysis generates 6 PNG graphs:
 4. **Refine Prob vs HPWL** - Shows local vs global search balance
 5. **Window Size vs HPWL** - Shows exploration scope impact
 6. **Runtime vs HPWL** - Pareto frontier identifying optimal configurations
+
+## Screenshots
+
+Include screenshots of your generated plots and layouts here to visually demonstrate your flow's results. Place your image files in the `build/<design_name>/` directory or a dedicated `images/` directory within your project.
+
+### Fabric Layout
+
+Add the `fabric_layout.png` generated by `make visualize`.
+
+```markdown
+![Fabric Layout](build/fabric_layout.png)
+```
+
+### Placement Density Heatmap
+
+Add the placement density heatmap (`<design_name>_density.png`) generated by `make visualize_placement DESIGN=<design_name>`.
+
+```markdown
+![Placement Density Heatmap (6502)](build/6502/6502_density.png)
+```
+
+### Net Length Histogram
+
+Add the net length histogram (`<design_name>_net_length.png`) generated by `make visualize_placement DESIGN=<design_name>`.
+
+```markdown
+![Net Length Histogram (6502)](build/6502/6502_net_length.png)
+```
+
+### CTS Tree Visualization
+
+Add the clock tree visualization (`<design_name>_cts_tree.png`) generated by `make eco DESIGN=<design_name>`.
+
+```markdown
+![CTS Tree Visualization (6502)](build/6502/6502_cts_tree.png)
+```
+
+### SA Knob Analysis (Runtime vs. HPWL Pareto Plot)
+
+Add the `_sa_pareto_plot.png` generated by `make analyze-sa DESIGN=<design_name>`.
+
+```markdown
+![SA Knob Analysis (6502)](build/6502/6502_sa_pareto_plot.png)
+```
+
+### Final Layout Screenshot (Post-Routing)
+
+After running routing and STA, take a screenshot of your final routed design using OpenROAD's GUI (`openroad -gui` or `klayout`).
+
+```markdown
+![Final Routed Layout (6502)](build/6502/6502_routed_layout.png)
+```
+
+### Congestion Heatmap (Post-Routing)
+
+If your routing step generates a congestion report, you can visualize it and include a screenshot here.
+
+```markdown
+![Congestion Heatmap (6502)](build/6502/6502_congestion.png)
+```
+
+### Slack Histogram (Post-STA)
+
+Add the slack histogram (`<design_name>_slack_histogram.png`) from your STA visualization script.
+
+```markdown
+![Slack Histogram (6502)](build/6502/6502_slack_histogram.png)
+```
+
+### Critical Path Overlay (Post-STA)
+
+Add the critical path overlay (`<design_name>_critical_path.png`) from your STA visualization script.
+
+```markdown
+![Critical Path Overlay (6502)](build/6502/6502_critical_path.png)
+```
 
 ## License
 
