@@ -1,0 +1,2800 @@
+{
+  "design_name": "arith",
+  "total_cells": 463,
+  "placement": {
+    "$auto$insbuf.cc:97:execute$2509": {
+      "slot_name": "T0Y10__R1_BUF_0",
+      "x": 11.9,
+      "y": 116.52,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2106": {
+      "slot_name": "T20Y0__R0_INV_0",
+      "x": 564.36,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$auto$insbuf.cc:97:execute$2486": {
+      "slot_name": "T4Y0__R1_BUF_0",
+      "x": 122.3,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2160": {
+      "slot_name": "T35Y60__R0_OR_2",
+      "x": 994.46,
+      "y": 657.8,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2365": {
+      "slot_name": "T35Y30__R0_OR_2",
+      "x": 994.46,
+      "y": 331.4,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2405": {
+      "slot_name": "T35Y40__R0_OR_2",
+      "x": 994.46,
+      "y": 440.2,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2099": {
+      "slot_name": "T35Y60__R0_INV_0",
+      "x": 978.36,
+      "y": 657.8,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$flatten\\A.\\counter_inst.$auto$ff.cc:266:slice$1481": {
+      "slot_name": "T11Y89__R3_DFBBP_0",
+      "x": 324.24,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$auto$insbuf.cc:97:execute$2522": {
+      "slot_name": "T32Y0__R1_BUF_0",
+      "x": 895.1,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$flatten\\A.\\gray_inst.$auto$ff.cc:266:slice$1431": {
+      "slot_name": "T17Y0__R1_DFBBP_0",
+      "x": 489.84,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2177": {
+      "slot_name": "T0Y0__R0_NAND_0",
+      "x": 5.46,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2300": {
+      "slot_name": "T0Y30__R0_NAND_0",
+      "x": 5.46,
+      "y": 331.4,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2171": {
+      "slot_name": "T35Y80__R0_NAND_4",
+      "x": 987.56,
+      "y": 875.4,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2502": {
+      "slot_name": "T20Y89__R3_BUF_0",
+      "x": 566.66,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2501": {
+      "slot_name": "T16Y89__R3_BUF_0",
+      "x": 456.26,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2277": {
+      "slot_name": "T12Y0__R0_NAND_0",
+      "x": 336.66,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2379": {
+      "slot_name": "T0Y50__R2_OR_0",
+      "x": 19.26,
+      "y": 554.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2159": {
+      "slot_name": "T31Y0__R0_OR_2",
+      "x": 884.06,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$flatten\\A.\\counter_inst.$auto$ff.cc:266:slice$1483": {
+      "slot_name": "T18Y0__R1_DFBBP_0",
+      "x": 517.44,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$auto$insbuf.cc:97:execute$2497": {
+      "slot_name": "T8Y0__R1_BUF_0",
+      "x": 232.7,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2421": {
+      "slot_name": "T35Y50__R0_NAND_4",
+      "x": 987.56,
+      "y": 549.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2101": {
+      "slot_name": "T35Y0__R0_INV_0",
+      "x": 978.36,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2281": {
+      "slot_name": "T11Y0__R0_OR_2",
+      "x": 332.06,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2107": {
+      "slot_name": "T24Y0__R0_INV_0",
+      "x": 674.76,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2449": {
+      "slot_name": "T28Y0__R0_NAND_0",
+      "x": 778.26,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2493": {
+      "slot_name": "T35Y59__R3_BUF_0",
+      "x": 980.66,
+      "y": 655.08,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2191": {
+      "slot_name": "T0Y0__R0_NAND_1",
+      "x": 7.76,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2153": {
+      "slot_name": "T0Y89__R3_NAND_0",
+      "x": 5.46,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2536": {
+      "slot_name": "T8Y0__R0_BUF_0",
+      "x": 235.0,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2331": {
+      "slot_name": "T15Y0__R0_OR_2",
+      "x": 442.46,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2520": {
+      "slot_name": "T24Y0__R1_BUF_0",
+      "x": 674.3,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2097": {
+      "slot_name": "T0Y89__R2_INV_0",
+      "x": 5.46,
+      "y": 978.76,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2323": {
+      "slot_name": "T15Y0__R0_OR_1",
+      "x": 440.16,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2168": {
+      "slot_name": "T35Y80__R0_OR_2",
+      "x": 994.46,
+      "y": 875.4,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2103": {
+      "slot_name": "T8Y0__R0_INV_0",
+      "x": 233.16,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2129": {
+      "slot_name": "T0Y89__R3_NAND_1",
+      "x": 7.76,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2422": {
+      "slot_name": "T35Y50__R0_OR_2",
+      "x": 994.46,
+      "y": 549.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2492": {
+      "slot_name": "T35Y49__R3_BUF_0",
+      "x": 980.66,
+      "y": 546.28,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2525": {
+      "slot_name": "T4Y0__R0_BUF_0",
+      "x": 124.6,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2126": {
+      "slot_name": "T0Y89__R3_NAND_2",
+      "x": 10.06,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2527": {
+      "slot_name": "T35Y9__R3_BUF_0",
+      "x": 980.66,
+      "y": 111.08,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2218": {
+      "slot_name": "T35Y79__R2_OR_4",
+      "x": 994.46,
+      "y": 869.96,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2420": {
+      "slot_name": "T0Y60__R2_OR_0",
+      "x": 19.26,
+      "y": 663.24,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2192": {
+      "slot_name": "T0Y0__R2_OR_0",
+      "x": 19.26,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2173": {
+      "slot_name": "T35Y80__R2_OR_4",
+      "x": 994.46,
+      "y": 880.84,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2512": {
+      "slot_name": "T0Y40__R1_BUF_0",
+      "x": 11.9,
+      "y": 442.92,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2262": {
+      "slot_name": "T0Y20__R2_OR_0",
+      "x": 19.26,
+      "y": 228.04,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2403": {
+      "slot_name": "T23Y0__R0_OR_2",
+      "x": 663.26,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2146": {
+      "slot_name": "T0Y89__R3_NAND_3",
+      "x": 12.36,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2529": {
+      "slot_name": "T35Y29__R3_BUF_0",
+      "x": 980.66,
+      "y": 328.68,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2500": {
+      "slot_name": "T12Y89__R3_BUF_0",
+      "x": 345.86,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2499": {
+      "slot_name": "T4Y89__R3_BUF_0",
+      "x": 125.06,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2544": {
+      "slot_name": "T32Y0__R0_BUF_0",
+      "x": 897.4,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2241": {
+      "slot_name": "T7Y0__R0_OR_2",
+      "x": 221.66,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2508": {
+      "slot_name": "T0Y0__R1_BUF_0",
+      "x": 11.9,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2487": {
+      "slot_name": "T35Y0__R0_BUF_0",
+      "x": 980.2,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2181": {
+      "slot_name": "T35Y0__R0_NAND_4",
+      "x": 987.56,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2510": {
+      "slot_name": "T0Y20__R1_BUF_0",
+      "x": 11.9,
+      "y": 225.32,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2342": {
+      "slot_name": "T35Y30__R0_NAND_4",
+      "x": 987.56,
+      "y": 331.4,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2327": {
+      "slot_name": "T35Y20__R0_NAND_4",
+      "x": 987.56,
+      "y": 222.6,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2223": {
+      "slot_name": "T0Y10__R2_OR_0",
+      "x": 19.26,
+      "y": 119.24,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2380": {
+      "slot_name": "T35Y39__R2_OR_4",
+      "x": 994.46,
+      "y": 434.76,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2515": {
+      "slot_name": "T0Y70__R1_BUF_0",
+      "x": 11.9,
+      "y": 769.32,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$flatten\\A.\\counter_inst.$auto$ff.cc:266:slice$1482": {
+      "slot_name": "T17Y0__R3_DFBBP_0",
+      "x": 489.84,
+      "y": 13.16,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$flatten\\A.\\gray_inst.$auto$ff.cc:266:slice$1425": {
+      "slot_name": "T18Y0__R3_DFBBP_0",
+      "x": 517.44,
+      "y": 13.16,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$auto$insbuf.cc:97:execute$2490": {
+      "slot_name": "T35Y30__R0_BUF_0",
+      "x": 980.2,
+      "y": 331.4,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2301": {
+      "slot_name": "T35Y20__R0_OR_2",
+      "x": 994.46,
+      "y": 222.6,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2538": {
+      "slot_name": "T4Y89__R1_BUF_0",
+      "x": 122.3,
+      "y": 976.04,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2533": {
+      "slot_name": "T35Y69__R3_BUF_0",
+      "x": 980.66,
+      "y": 763.88,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2264": {
+      "slot_name": "T35Y10__R0_NAND_4",
+      "x": 987.56,
+      "y": 113.8,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2441": {
+      "slot_name": "T35Y49__R2_OR_4",
+      "x": 994.46,
+      "y": 543.56,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2202": {
+      "slot_name": "T35Y0__R0_OR_2",
+      "x": 994.46,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$flatten\\A.\\counter_inst.$auto$ff.cc:266:slice$1480": {
+      "slot_name": "T7Y89__R3_DFBBP_0",
+      "x": 213.84,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2152": {
+      "slot_name": "T0Y89__R2_OR_0",
+      "x": 19.26,
+      "y": 978.76,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2503": {
+      "slot_name": "T24Y89__R3_BUF_0",
+      "x": 677.06,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2539": {
+      "slot_name": "T12Y0__R1_BUF_0",
+      "x": 343.1,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2108": {
+      "slot_name": "T28Y0__R0_INV_0",
+      "x": 785.16,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2207": {
+      "slot_name": "T32Y0__R0_NAND_0",
+      "x": 888.66,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2198": {
+      "slot_name": "T35Y70__R0_OR_2",
+      "x": 994.46,
+      "y": 766.6,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2165": {
+      "slot_name": "T32Y0__R0_NAND_1",
+      "x": 890.96,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2411": {
+      "slot_name": "T23Y0__R0_OR_1",
+      "x": 660.96,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2524": {
+      "slot_name": "T0Y0__R0_BUF_0",
+      "x": 14.2,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2526": {
+      "slot_name": "T35Y0__R3_BUF_0",
+      "x": 980.66,
+      "y": 13.16,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2362": {
+      "slot_name": "T19Y0__R0_OR_2",
+      "x": 552.86,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2528": {
+      "slot_name": "T35Y19__R3_BUF_0",
+      "x": 980.66,
+      "y": 219.88,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2370": {
+      "slot_name": "T19Y0__R0_OR_1",
+      "x": 550.56,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2541": {
+      "slot_name": "T20Y0__R1_BUF_0",
+      "x": 563.9,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2437": {
+      "slot_name": "T35Y50__R0_NAND_3",
+      "x": 985.26,
+      "y": 549.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2494": {
+      "slot_name": "T35Y70__R0_BUF_0",
+      "x": 980.2,
+      "y": 766.6,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2187": {
+      "slot_name": "T35Y70__R0_NAND_4",
+      "x": 987.56,
+      "y": 766.6,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$flatten\\A.\\gray_inst.$auto$ff.cc:266:slice$1424": {
+      "slot_name": "T17Y1__R1_DFBBP_0",
+      "x": 489.84,
+      "y": 18.6,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$flatten\\A.\\gray_inst.$auto$ff.cc:266:slice$1429": {
+      "slot_name": "T18Y1__R1_DFBBP_0",
+      "x": 517.44,
+      "y": 18.6,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2105": {
+      "slot_name": "T16Y0__R0_INV_0",
+      "x": 453.96,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2254": {
+      "slot_name": "T7Y0__R0_OR_1",
+      "x": 219.36,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2507": {
+      "slot_name": "T12Y0__R0_BUF_0",
+      "x": 345.4,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2104": {
+      "slot_name": "T12Y0__R0_INV_0",
+      "x": 343.56,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2225": {
+      "slot_name": "T35Y0__R0_NAND_3",
+      "x": 985.26,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2535": {
+      "slot_name": "T35Y89__R3_BUF_0",
+      "x": 980.66,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2263": {
+      "slot_name": "T35Y10__R0_OR_2",
+      "x": 994.46,
+      "y": 113.8,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2278": {
+      "slot_name": "T11Y0__R0_OR_1",
+      "x": 329.76,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2282": {
+      "slot_name": "T35Y10__R0_NAND_3",
+      "x": 985.26,
+      "y": 113.8,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2540": {
+      "slot_name": "T16Y0__R1_BUF_0",
+      "x": 453.5,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2521": {
+      "slot_name": "T28Y0__R1_BUF_0",
+      "x": 784.7,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2224": {
+      "slot_name": "T35Y0__R2_OR_4",
+      "x": 994.46,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2457": {
+      "slot_name": "T0Y70__R2_OR_0",
+      "x": 19.26,
+      "y": 772.04,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$flatten\\A.\\gray_inst.$auto$ff.cc:266:slice$1430": {
+      "slot_name": "T17Y1__R3_DFBBP_0",
+      "x": 489.84,
+      "y": 24.04,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2250": {
+      "slot_name": "T8Y0__R0_NAND_0",
+      "x": 226.26,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2517": {
+      "slot_name": "T0Y89__R1_BUF_0",
+      "x": 11.9,
+      "y": 976.04,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2291": {
+      "slot_name": "T35Y9__R2_OR_4",
+      "x": 994.46,
+      "y": 108.36,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2514": {
+      "slot_name": "T0Y60__R1_BUF_0",
+      "x": 11.9,
+      "y": 660.52,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2100": {
+      "slot_name": "T35Y80__R0_INV_0",
+      "x": 978.36,
+      "y": 875.4,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2164": {
+      "slot_name": "T35Y60__R0_NAND_4",
+      "x": 987.56,
+      "y": 657.8,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2478": {
+      "slot_name": "T0Y80__R2_INV_0",
+      "x": 5.46,
+      "y": 880.84,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$auto$insbuf.cc:97:execute$2545": {
+      "slot_name": "T35Y0__R1_BUF_0",
+      "x": 977.9,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2465": {
+      "slot_name": "T0Y89__R2_INV_1",
+      "x": 7.3,
+      "y": 978.76,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$auto$insbuf.cc:97:execute$2504": {
+      "slot_name": "T28Y89__R3_BUF_0",
+      "x": 787.46,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2543": {
+      "slot_name": "T28Y0__R0_BUF_0",
+      "x": 787.0,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2185": {
+      "slot_name": "T3Y0__R0_OR_2",
+      "x": 111.26,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2518": {
+      "slot_name": "T16Y0__R0_BUF_0",
+      "x": 455.8,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$hilomap.cc:40:hilomap_worker$2060": {
+      "slot_name": "T0Y0__R2_CONB_0",
+      "x": 16.04,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__conb_1"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2302": {
+      "slot_name": "T35Y20__R0_NAND_3",
+      "x": 985.26,
+      "y": 222.6,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2542": {
+      "slot_name": "T24Y0__R0_BUF_0",
+      "x": 676.6,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2109": {
+      "slot_name": "T0Y89__R2_NAND_0",
+      "x": 9.14,
+      "y": 978.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2340": {
+      "slot_name": "T0Y40__R2_OR_0",
+      "x": 19.26,
+      "y": 445.64,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2519": {
+      "slot_name": "T20Y0__R0_BUF_0",
+      "x": 566.2,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$flatten\\A.\\gray_inst.$auto$ff.cc:266:slice$1432": {
+      "slot_name": "T35Y89__R3_DFBBP_0",
+      "x": 986.64,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$auto$insbuf.cc:97:execute$2505": {
+      "slot_name": "T32Y89__R3_BUF_0",
+      "x": 897.86,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2322": {
+      "slot_name": "T16Y0__R0_NAND_0",
+      "x": 447.06,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2531": {
+      "slot_name": "T35Y50__R0_BUF_0",
+      "x": 980.2,
+      "y": 549.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2489": {
+      "slot_name": "T35Y20__R0_BUF_0",
+      "x": 980.2,
+      "y": 222.6,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2242": {
+      "slot_name": "T8Y0__R0_NAND_1",
+      "x": 228.56,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2184": {
+      "slot_name": "T4Y0__R0_NAND_0",
+      "x": 115.86,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2513": {
+      "slot_name": "T0Y50__R1_BUF_0",
+      "x": 11.9,
+      "y": 551.72,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2145": {
+      "slot_name": "T0Y89__R2_OR_1",
+      "x": 21.56,
+      "y": 978.76,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2495": {
+      "slot_name": "T35Y79__R3_BUF_0",
+      "x": 980.66,
+      "y": 872.68,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2361": {
+      "slot_name": "T20Y0__R0_NAND_0",
+      "x": 557.46,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2530": {
+      "slot_name": "T35Y39__R3_BUF_0",
+      "x": 980.66,
+      "y": 437.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2210": {
+      "slot_name": "T35Y80__R0_OR_1",
+      "x": 992.16,
+      "y": 875.4,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2251": {
+      "slot_name": "T7Y0__R0_OR_0",
+      "x": 217.06,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2102": {
+      "slot_name": "T0Y0__R0_INV_0",
+      "x": 12.36,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$flatten\\A.\\gray_inst.$auto$ff.cc:266:slice$1422": {
+      "slot_name": "T18Y1__R3_DFBBP_0",
+      "x": 517.44,
+      "y": 24.04,
+      "cell_type": "sky130_fd_sc_hd__dfbbp_1"
+    },
+    "$auto$insbuf.cc:97:execute$2534": {
+      "slot_name": "T35Y80__R0_BUF_0",
+      "x": 980.2,
+      "y": 875.4,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2180": {
+      "slot_name": "T3Y0__R0_OR_1",
+      "x": 108.96,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2188": {
+      "slot_name": "T35Y79__R2_OR_3",
+      "x": 992.16,
+      "y": 869.96,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2488": {
+      "slot_name": "T35Y10__R0_BUF_0",
+      "x": 980.2,
+      "y": 113.8,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2516": {
+      "slot_name": "T0Y80__R1_BUF_0",
+      "x": 11.9,
+      "y": 878.12,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$hilomap.cc:48:hilomap_worker$2058": {
+      "slot_name": "T8Y89__R2_CONB_0",
+      "x": 236.84,
+      "y": 978.76,
+      "cell_type": "sky130_fd_sc_hd__conb_1"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2401": {
+      "slot_name": "T24Y0__R0_NAND_0",
+      "x": 667.86,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2498": {
+      "slot_name": "T0Y89__R3_BUF_0",
+      "x": 14.66,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2156": {
+      "slot_name": "T0Y89__R2_NAND_1",
+      "x": 11.44,
+      "y": 978.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2506": {
+      "slot_name": "T35Y89__R0_BUF_0",
+      "x": 980.2,
+      "y": 973.32,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2511": {
+      "slot_name": "T0Y30__R1_BUF_0",
+      "x": 11.9,
+      "y": 334.12,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2406": {
+      "slot_name": "T35Y40__R0_NAND_4",
+      "x": 987.56,
+      "y": 440.2,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2326": {
+      "slot_name": "T35Y19__R2_OR_4",
+      "x": 994.46,
+      "y": 217.16,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2537": {
+      "slot_name": "T0Y89__R0_BUF_0",
+      "x": 14.2,
+      "y": 973.32,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2491": {
+      "slot_name": "T35Y40__R0_BUF_0",
+      "x": 980.2,
+      "y": 440.2,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2496": {
+      "slot_name": "T35Y88__R3_BUF_0",
+      "x": 980.66,
+      "y": 970.6,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2366": {
+      "slot_name": "T35Y30__R0_NAND_3",
+      "x": 985.26,
+      "y": 331.4,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2382": {
+      "slot_name": "T35Y40__R0_NAND_3",
+      "x": 985.26,
+      "y": 440.2,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2523": {
+      "slot_name": "T35Y1__R0_BUF_0",
+      "x": 980.2,
+      "y": 15.88,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2341": {
+      "slot_name": "T35Y29__R2_OR_4",
+      "x": 994.46,
+      "y": 325.96,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2532": {
+      "slot_name": "T35Y60__R0_BUF_0",
+      "x": 980.2,
+      "y": 657.8,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2112": {
+      "slot_name": "T0Y89__R1_NAND_0",
+      "x": 5.46,
+      "y": 976.04,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$auto$hilomap.cc:40:hilomap_worker$2547": {
+      "slot_name": "T18Y25__R2_CONB_0",
+      "x": 512.84,
+      "y": 282.44,
+      "cell_type": "sky130_fd_sc_hd__conb_1"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2178": {
+      "slot_name": "T19Y17__R2_OR_0",
+      "x": 543.66,
+      "y": 195.4,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2167": {
+      "slot_name": "T34Y47__R0_NAND_3",
+      "x": 957.66,
+      "y": 516.36,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2372": {
+      "slot_name": "T35Y55__R0_OR_0",
+      "x": 989.86,
+      "y": 603.4,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2283": {
+      "slot_name": "T35Y45__R0_OR_0",
+      "x": 989.86,
+      "y": 494.6,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2157": {
+      "slot_name": "T18Y89__R3_NAND_0",
+      "x": 502.26,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2158": {
+      "slot_name": "T18Y89__R3_NAND_1",
+      "x": 504.56,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2226": {
+      "slot_name": "T35Y1__R0_NAND_4",
+      "x": 987.56,
+      "y": 15.88,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2182": {
+      "slot_name": "T35Y40__R2_OR_2",
+      "x": 989.86,
+      "y": 445.64,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2246": {
+      "slot_name": "T4Y0__R0_NAND_2",
+      "x": 120.46,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2247": {
+      "slot_name": "T3Y0__R2_OR_4",
+      "x": 111.26,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2288": {
+      "slot_name": "T7Y0__R2_OR_4",
+      "x": 221.66,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2319": {
+      "slot_name": "T11Y0__R2_OR_4",
+      "x": 332.06,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2358": {
+      "slot_name": "T15Y0__R2_OR_4",
+      "x": 442.46,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2357": {
+      "slot_name": "T16Y0__R1_NAND_1",
+      "x": 449.36,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2363": {
+      "slot_name": "T20Y0__R1_NAND_0",
+      "x": 557.46,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2199": {
+      "slot_name": "T35Y75__R0_OR_0",
+      "x": 989.86,
+      "y": 821.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2284": {
+      "slot_name": "T23Y22__R0_NAND_4",
+      "x": 656.36,
+      "y": 244.36,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2279": {
+      "slot_name": "T12Y0__R1_NAND_0",
+      "x": 336.66,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2343": {
+      "slot_name": "T35Y29__R0_NAND_4",
+      "x": 987.56,
+      "y": 320.52,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2149": {
+      "slot_name": "T18Y1__R0_NAND_1",
+      "x": 504.56,
+      "y": 15.88,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2110": {
+      "slot_name": "T4Y89__R3_NAND_0",
+      "x": 115.86,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2111": {
+      "slot_name": "T4Y89__R3_NAND_1",
+      "x": 118.16,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2143": {
+      "slot_name": "T17Y1__R2_OR_4",
+      "x": 497.66,
+      "y": 21.32,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2144": {
+      "slot_name": "T9Y45__R3_NAND_0",
+      "x": 253.86,
+      "y": 502.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2133": {
+      "slot_name": "T15Y16__R0_NAND_0",
+      "x": 419.46,
+      "y": 179.08,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2332": {
+      "slot_name": "T35Y50__R0_OR_0",
+      "x": 989.86,
+      "y": 549.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2383": {
+      "slot_name": "T35Y39__R0_NAND_4",
+      "x": 987.56,
+      "y": 429.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2333": {
+      "slot_name": "T25Y25__R0_NAND_4",
+      "x": 711.56,
+      "y": 277.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2193": {
+      "slot_name": "T0Y0__R1_NAND_2",
+      "x": 14.66,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2201": {
+      "slot_name": "T17Y37__R2_OR_4",
+      "x": 497.66,
+      "y": 413.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2324": {
+      "slot_name": "T16Y0__R1_NAND_0",
+      "x": 447.06,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2265": {
+      "slot_name": "T35Y10__R1_NAND_2",
+      "x": 980.66,
+      "y": 116.52,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2194": {
+      "slot_name": "T35Y74__R2_OR_0",
+      "x": 985.26,
+      "y": 815.56,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2134": {
+      "slot_name": "T7Y53__R0_OR_0",
+      "x": 217.06,
+      "y": 581.64,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2137": {
+      "slot_name": "T13Y26__R3_NAND_1",
+      "x": 366.56,
+      "y": 296.04,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2154": {
+      "slot_name": "T0Y89__R2_NAND_2",
+      "x": 13.74,
+      "y": 978.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2183": {
+      "slot_name": "T19Y20__R0_NAND_4",
+      "x": 545.96,
+      "y": 222.6,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2410": {
+      "slot_name": "T35Y60__R0_OR_0",
+      "x": 989.86,
+      "y": 657.8,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2303": {
+      "slot_name": "T35Y20__R1_NAND_2",
+      "x": 980.66,
+      "y": 225.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2397": {
+      "slot_name": "T19Y0__R2_OR_4",
+      "x": 552.86,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2447": {
+      "slot_name": "T27Y38__R0_OR_1",
+      "x": 771.36,
+      "y": 418.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2255": {
+      "slot_name": "T21Y40__R2_OR_4",
+      "x": 608.06,
+      "y": 445.64,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2174": {
+      "slot_name": "T33Y40__R2_OR_4",
+      "x": 939.26,
+      "y": 445.64,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2404": {
+      "slot_name": "T29Y37__R0_OR_0",
+      "x": 824.26,
+      "y": 407.56,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2450": {
+      "slot_name": "T28Y37__R0_NAND_4",
+      "x": 794.36,
+      "y": 407.56,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2412": {
+      "slot_name": "T32Y48__R0_NAND_4",
+      "x": 904.76,
+      "y": 527.24,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2474": {
+      "slot_name": "T22Y84__R3_NAND_1",
+      "x": 614.96,
+      "y": 927.08,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2439": {
+      "slot_name": "T35Y65__R2_OR_2",
+      "x": 989.86,
+      "y": 717.64,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2138": {
+      "slot_name": "T12Y27__R0_OR_2",
+      "x": 359.66,
+      "y": 298.76,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2139": {
+      "slot_name": "T15Y18__R1_NAND_0",
+      "x": 419.46,
+      "y": 203.56,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2423": {
+      "slot_name": "T35Y50__R1_NAND_2",
+      "x": 980.66,
+      "y": 551.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2128": {
+      "slot_name": "T9Y45__R3_NAND_3",
+      "x": 260.76,
+      "y": 502.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2127": {
+      "slot_name": "T9Y45__R2_NAND_2",
+      "x": 262.14,
+      "y": 500.04,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2206": {
+      "slot_name": "T9Y15__R0_OR_2",
+      "x": 276.86,
+      "y": 168.2,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2252": {
+      "slot_name": "T8Y0__R1_NAND_0",
+      "x": 226.26,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2162": {
+      "slot_name": "T35Y70__R0_OR_0",
+      "x": 989.86,
+      "y": 766.6,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2169": {
+      "slot_name": "T35Y75__R0_NAND_4",
+      "x": 987.56,
+      "y": 821.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2170": {
+      "slot_name": "T22Y25__R0_NAND_3",
+      "x": 626.46,
+      "y": 277.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2151": {
+      "slot_name": "T9Y45__R1_NAND_0",
+      "x": 253.86,
+      "y": 497.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2150": {
+      "slot_name": "T14Y16__R0_OR_2",
+      "x": 414.86,
+      "y": 179.08,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2287": {
+      "slot_name": "T8Y0__R1_NAND_1",
+      "x": 228.56,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2289": {
+      "slot_name": "T8Y0__R3_NAND_0",
+      "x": 226.26,
+      "y": 13.16,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2290": {
+      "slot_name": "T21Y38__R0_OR_2",
+      "x": 608.06,
+      "y": 418.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2186": {
+      "slot_name": "T4Y0__R1_NAND_0",
+      "x": 115.86,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2271": {
+      "slot_name": "T17Y55__R0_OR_2",
+      "x": 497.66,
+      "y": 603.4,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2155": {
+      "slot_name": "T9Y44__R2_INV_0",
+      "x": 253.86,
+      "y": 489.16,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2256": {
+      "slot_name": "T15Y20__R1_NAND_0",
+      "x": 419.46,
+      "y": 225.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2318": {
+      "slot_name": "T12Y0__R1_NAND_1",
+      "x": 338.96,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2464": {
+      "slot_name": "T0Y79__R2_OR_0",
+      "x": 19.26,
+      "y": 869.96,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2463": {
+      "slot_name": "T0Y70__R0_OR_0",
+      "x": 23.86,
+      "y": 766.6,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2462": {
+      "slot_name": "T0Y60__R2_OR_1",
+      "x": 21.56,
+      "y": 663.24,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2320": {
+      "slot_name": "T12Y0__R3_NAND_0",
+      "x": 336.66,
+      "y": 13.16,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2321": {
+      "slot_name": "T23Y38__R0_OR_2",
+      "x": 663.26,
+      "y": 418.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2461": {
+      "slot_name": "T0Y50__R2_OR_1",
+      "x": 21.56,
+      "y": 554.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2460": {
+      "slot_name": "T0Y40__R2_OR_1",
+      "x": 21.56,
+      "y": 445.64,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2459": {
+      "slot_name": "T0Y30__R2_OR_0",
+      "x": 19.26,
+      "y": 336.84,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2458": {
+      "slot_name": "T0Y13__R2_OR_0",
+      "x": 19.26,
+      "y": 151.88,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2248": {
+      "slot_name": "T4Y0__R1_NAND_1",
+      "x": 118.16,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2249": {
+      "slot_name": "T19Y37__R2_OR_4",
+      "x": 552.86,
+      "y": 413.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2359": {
+      "slot_name": "T16Y0__R3_NAND_0",
+      "x": 447.06,
+      "y": 13.16,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2360": {
+      "slot_name": "T25Y38__R0_OR_2",
+      "x": 718.46,
+      "y": 418.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2147": {
+      "slot_name": "T0Y89__R1_NAND_2",
+      "x": 14.66,
+      "y": 976.04,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2148": {
+      "slot_name": "T9Y45__R2_INV_0",
+      "x": 253.86,
+      "y": 500.04,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2351": {
+      "slot_name": "T35Y19__R2_NAND_2",
+      "x": 979.74,
+      "y": 217.16,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2353": {
+      "slot_name": "T35Y24__R1_NAND_2",
+      "x": 980.66,
+      "y": 268.84,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2352": {
+      "slot_name": "T35Y24__R2_OR_0",
+      "x": 985.26,
+      "y": 271.56,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2313": {
+      "slot_name": "T35Y19__R3_NAND_3",
+      "x": 978.36,
+      "y": 219.88,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2391": {
+      "slot_name": "T35Y27__R0_NAND_3",
+      "x": 985.26,
+      "y": 298.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2392": {
+      "slot_name": "T35Y33__R0_NAND_3",
+      "x": 985.26,
+      "y": 364.04,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2394": {
+      "slot_name": "T35Y33__R0_OR_0",
+      "x": 989.86,
+      "y": 364.04,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2430": {
+      "slot_name": "T35Y36__R0_NAND_3",
+      "x": 985.26,
+      "y": 396.68,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2433": {
+      "slot_name": "T35Y43__R0_NAND_3",
+      "x": 985.26,
+      "y": 472.84,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2312": {
+      "slot_name": "T35Y14__R3_NAND_3",
+      "x": 978.36,
+      "y": 165.48,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2315": {
+      "slot_name": "T35Y17__R2_OR_0",
+      "x": 985.26,
+      "y": 195.4,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2431": {
+      "slot_name": "T35Y43__R2_OR_0",
+      "x": 985.26,
+      "y": 478.28,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2273": {
+      "slot_name": "T35Y12__R2_NAND_2",
+      "x": 979.74,
+      "y": 141.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2272": {
+      "slot_name": "T21Y6__R0_NAND_4",
+      "x": 601.16,
+      "y": 70.28,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2274": {
+      "slot_name": "T28Y8__R2_OR_0",
+      "x": 792.06,
+      "y": 97.48,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2275": {
+      "slot_name": "T32Y10__R3_NAND_0",
+      "x": 888.66,
+      "y": 121.96,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2236": {
+      "slot_name": "T28Y3__R0_NAND_4",
+      "x": 794.36,
+      "y": 37.64,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2235": {
+      "slot_name": "T32Y1__R2_NAND_0",
+      "x": 892.34,
+      "y": 21.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2216": {
+      "slot_name": "T18Y0__R3_NAND_1",
+      "x": 504.56,
+      "y": 13.16,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2166": {
+      "slot_name": "T25Y0__R2_INV_1",
+      "x": 697.3,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2237": {
+      "slot_name": "T33Y1__R2_OR_4",
+      "x": 939.26,
+      "y": 21.32,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2215": {
+      "slot_name": "T14Y0__R2_OR_0",
+      "x": 405.66,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2276": {
+      "slot_name": "T33Y45__R0_OR_2",
+      "x": 939.26,
+      "y": 494.6,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2238": {
+      "slot_name": "T31Y2__R2_NAND_1",
+      "x": 867.04,
+      "y": 32.2,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2239": {
+      "slot_name": "T33Y41__R0_OR_0",
+      "x": 934.66,
+      "y": 451.08,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2240": {
+      "slot_name": "T17Y30__R2_INV_1",
+      "x": 476.5,
+      "y": 336.84,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2416": {
+      "slot_name": "T24Y0__R0_NAND_1",
+      "x": 670.16,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2438": {
+      "slot_name": "T35Y50__R0_INV_0",
+      "x": 978.36,
+      "y": 549.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2349": {
+      "slot_name": "T35Y80__R0_OR_0",
+      "x": 989.86,
+      "y": 875.4,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2350": {
+      "slot_name": "T18Y65__R1_INV_0",
+      "x": 506.86,
+      "y": 714.92,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2475": {
+      "slot_name": "T22Y84__R3_NAND_2",
+      "x": 617.26,
+      "y": 927.08,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2364": {
+      "slot_name": "T20Y0__R1_NAND_1",
+      "x": 559.76,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2373": {
+      "slot_name": "T23Y19__R1_NAND_0",
+      "x": 640.26,
+      "y": 214.44,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2195": {
+      "slot_name": "T28Y37__R2_INV_0",
+      "x": 778.26,
+      "y": 413.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2196": {
+      "slot_name": "T14Y19__R0_NAND_2",
+      "x": 396.46,
+      "y": 211.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2325": {
+      "slot_name": "T22Y19__R0_NAND_0",
+      "x": 612.66,
+      "y": 211.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2446": {
+      "slot_name": "T26Y18__R3_NAND_0",
+      "x": 723.06,
+      "y": 209.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2448": {
+      "slot_name": "T27Y9__R1_NAND_0",
+      "x": 750.66,
+      "y": 105.64,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2399": {
+      "slot_name": "T24Y18__R3_NAND_0",
+      "x": 667.86,
+      "y": 209.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2400": {
+      "slot_name": "T24Y9__R1_NAND_0",
+      "x": 667.86,
+      "y": 105.64,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2398": {
+      "slot_name": "T23Y6__R0_NAND_4",
+      "x": 656.36,
+      "y": 70.28,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2402": {
+      "slot_name": "T19Y3__R0_OR_0",
+      "x": 548.26,
+      "y": 37.64,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2253": {
+      "slot_name": "T18Y19__R0_NAND_0",
+      "x": 502.26,
+      "y": 211.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2280": {
+      "slot_name": "T20Y19__R0_NAND_0",
+      "x": 557.46,
+      "y": 211.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2200": {
+      "slot_name": "T30Y40__R2_INV_0",
+      "x": 833.46,
+      "y": 445.64,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2414": {
+      "slot_name": "T21Y1__R0_NAND_4",
+      "x": 601.16,
+      "y": 15.88,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2415": {
+      "slot_name": "T23Y0__R2_INV_0",
+      "x": 640.26,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2330": {
+      "slot_name": "T35Y19__R0_NAND_4",
+      "x": 987.56,
+      "y": 211.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2329": {
+      "slot_name": "T35Y44__R0_NAND_4",
+      "x": 987.56,
+      "y": 483.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2328": {
+      "slot_name": "T35Y32__R0_NAND_4",
+      "x": 987.56,
+      "y": 353.16,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2189": {
+      "slot_name": "T35Y56__R0_INV_0",
+      "x": 978.36,
+      "y": 614.28,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2367": {
+      "slot_name": "T35Y43__R1_NAND_2",
+      "x": 980.66,
+      "y": 475.56,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2368": {
+      "slot_name": "T35Y57__R0_NAND_3",
+      "x": 985.26,
+      "y": 625.16,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2440": {
+      "slot_name": "T35Y53__R1_NAND_2",
+      "x": 980.66,
+      "y": 584.36,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2335": {
+      "slot_name": "T28Y19__R0_NAND_4",
+      "x": 794.36,
+      "y": 211.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2369": {
+      "slot_name": "T35Y43__R0_NAND_4",
+      "x": 987.56,
+      "y": 472.84,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2407": {
+      "slot_name": "T35Y47__R2_NAND_2",
+      "x": 979.74,
+      "y": 521.8,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2292": {
+      "slot_name": "T35Y33__R1_NAND_2",
+      "x": 980.66,
+      "y": 366.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2374": {
+      "slot_name": "T35Y49__R0_NAND_4",
+      "x": 987.56,
+      "y": 538.12,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2375": {
+      "slot_name": "T29Y34__R2_OR_0",
+      "x": 819.66,
+      "y": 380.36,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2293": {
+      "slot_name": "T35Y52__R0_NAND_3",
+      "x": 985.26,
+      "y": 570.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2294": {
+      "slot_name": "T35Y31__R0_NAND_4",
+      "x": 987.56,
+      "y": 342.28,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2295": {
+      "slot_name": "T28Y34__R0_NAND_4",
+      "x": 794.36,
+      "y": 374.92,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2190": {
+      "slot_name": "T19Y28__R0_NAND_4",
+      "x": 545.96,
+      "y": 309.64,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2197": {
+      "slot_name": "T17Y23__R3_NAND_0",
+      "x": 474.66,
+      "y": 263.4,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2205": {
+      "slot_name": "T13Y19__R2_OR_0",
+      "x": 378.06,
+      "y": 217.16,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2204": {
+      "slot_name": "T15Y28__R0_NAND_4",
+      "x": 435.56,
+      "y": 309.64,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2203": {
+      "slot_name": "T25Y14__R0_NAND_4",
+      "x": 711.56,
+      "y": 157.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2163": {
+      "slot_name": "T30Y42__R0_INV_0",
+      "x": 840.36,
+      "y": 461.96,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2408": {
+      "slot_name": "T33Y41__R0_NAND_1",
+      "x": 918.56,
+      "y": 451.08,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2409": {
+      "slot_name": "T34Y44__R0_NAND_2",
+      "x": 948.46,
+      "y": 483.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2413": {
+      "slot_name": "T33Y45__R2_OR_0",
+      "x": 930.06,
+      "y": 500.04,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2417": {
+      "slot_name": "T28Y22__R2_OR_3",
+      "x": 798.96,
+      "y": 249.8,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2442": {
+      "slot_name": "T33Y45__R3_NAND_1",
+      "x": 918.56,
+      "y": 502.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2443": {
+      "slot_name": "T34Y55__R2_NAND_2",
+      "x": 952.14,
+      "y": 608.84,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2243": {
+      "slot_name": "T21Y28__R0_NAND_4",
+      "x": 601.16,
+      "y": 309.64,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2244": {
+      "slot_name": "T28Y49__R0_NAND_4",
+      "x": 794.36,
+      "y": 538.12,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2245": {
+      "slot_name": "T18Y24__R2_NAND_1",
+      "x": 508.24,
+      "y": 271.56,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2258": {
+      "slot_name": "T18Y21__R3_NAND_1",
+      "x": 504.56,
+      "y": 241.64,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2299": {
+      "slot_name": "T0Y30__R1_INV_0",
+      "x": 10.06,
+      "y": 334.12,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2298": {
+      "slot_name": "T17Y37__R3_NAND_0",
+      "x": 474.66,
+      "y": 415.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2476": {
+      "slot_name": "T21Y85__R0_OR_2",
+      "x": 608.06,
+      "y": 929.8,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2477": {
+      "slot_name": "T11Y82__R3_NAND_0",
+      "x": 309.06,
+      "y": 905.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2466": {
+      "slot_name": "T22Y66__R2_OR_4",
+      "x": 635.66,
+      "y": 728.52,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2219": {
+      "slot_name": "T29Y82__R2_INV_0",
+      "x": 805.86,
+      "y": 902.6,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2434": {
+      "slot_name": "T29Y64__R0_NAND_1",
+      "x": 808.16,
+      "y": 701.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2395": {
+      "slot_name": "T32Y57__R3_NAND_3",
+      "x": 895.56,
+      "y": 633.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2220": {
+      "slot_name": "T21Y42__R0_NAND_4",
+      "x": 601.16,
+      "y": 461.96,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2355": {
+      "slot_name": "T32Y53__R2_NAND_1",
+      "x": 894.64,
+      "y": 587.08,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2316": {
+      "slot_name": "T32Y50__R0_NAND_2",
+      "x": 893.26,
+      "y": 549.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2435": {
+      "slot_name": "T28Y64__R0_OR_2",
+      "x": 801.26,
+      "y": 701.32,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2436": {
+      "slot_name": "T15Y67__R2_INV_0",
+      "x": 419.46,
+      "y": 739.4,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2432": {
+      "slot_name": "T32Y54__R0_INV_0",
+      "x": 895.56,
+      "y": 592.52,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$auto$insbuf.cc:97:execute$2483": {
+      "slot_name": "T17Y1__R0_BUF_0",
+      "x": 483.4,
+      "y": 15.88,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2268": {
+      "slot_name": "T35Y10__R2_NAND_2",
+      "x": 979.74,
+      "y": 119.24,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2270": {
+      "slot_name": "T26Y33__R0_NAND_4",
+      "x": 739.16,
+      "y": 364.04,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2269": {
+      "slot_name": "T30Y21__R2_OR_4",
+      "x": 856.46,
+      "y": 238.92,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2267": {
+      "slot_name": "T33Y16__R1_INV_0",
+      "x": 920.86,
+      "y": 181.8,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2266": {
+      "slot_name": "T34Y8__R0_NAND_3",
+      "x": 957.66,
+      "y": 92.04,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2305": {
+      "slot_name": "T35Y9__R0_NAND_0",
+      "x": 971.46,
+      "y": 102.92,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2306": {
+      "slot_name": "T35Y9__R2_NAND_2",
+      "x": 979.74,
+      "y": 108.36,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2307": {
+      "slot_name": "T35Y9__R2_NAND_1",
+      "x": 977.44,
+      "y": 108.36,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2304": {
+      "slot_name": "T35Y15__R0_INV_0",
+      "x": 978.36,
+      "y": 168.2,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2308": {
+      "slot_name": "T35Y12__R2_OR_0",
+      "x": 985.26,
+      "y": 141.0,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2309": {
+      "slot_name": "T35Y11__R1_NAND_2",
+      "x": 980.66,
+      "y": 127.4,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2310": {
+      "slot_name": "T35Y45__R2_OR_0",
+      "x": 985.26,
+      "y": 500.04,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2311": {
+      "slot_name": "T18Y43__R1_INV_0",
+      "x": 506.86,
+      "y": 475.56,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2345": {
+      "slot_name": "T35Y15__R0_NAND_3",
+      "x": 985.26,
+      "y": 168.2,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2172": {
+      "slot_name": "T35Y79__R2_OR_1",
+      "x": 987.56,
+      "y": 869.96,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2161": {
+      "slot_name": "T35Y70__R0_INV_0",
+      "x": 978.36,
+      "y": 766.6,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2175": {
+      "slot_name": "T34Y60__R0_NAND_4",
+      "x": 959.96,
+      "y": 657.8,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2176": {
+      "slot_name": "T17Y30__R0_INV_0",
+      "x": 481.56,
+      "y": 331.4,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2228": {
+      "slot_name": "T4Y0__R0_NAND_1",
+      "x": 118.16,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2212": {
+      "slot_name": "T3Y0__R2_OR_3",
+      "x": 108.96,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2229": {
+      "slot_name": "T19Y4__R1_NAND_2",
+      "x": 539.06,
+      "y": 51.24,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2227": {
+      "slot_name": "T27Y3__R0_INV_0",
+      "x": 757.56,
+      "y": 37.64,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2231": {
+      "slot_name": "T15Y1__R2_OR_2",
+      "x": 437.86,
+      "y": 21.32,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2208": {
+      "slot_name": "T18Y0__R2_INV_0",
+      "x": 502.26,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2209": {
+      "slot_name": "T11Y0__R1_NAND_0",
+      "x": 309.06,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2213": {
+      "slot_name": "T7Y0__R1_NAND_2",
+      "x": 207.86,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2214": {
+      "slot_name": "T21Y40__R0_OR_0",
+      "x": 603.46,
+      "y": 440.2,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2222": {
+      "slot_name": "T11Y25__R1_NAND_1",
+      "x": 311.36,
+      "y": 279.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2221": {
+      "slot_name": "T16Y33__R2_OR_0",
+      "x": 460.86,
+      "y": 369.48,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2217": {
+      "slot_name": "T17Y17__R0_INV_0",
+      "x": 481.56,
+      "y": 189.96,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2393": {
+      "slot_name": "T35Y33__R0_INV_0",
+      "x": 978.36,
+      "y": 364.04,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2396": {
+      "slot_name": "T33Y45__R2_OR_3",
+      "x": 936.96,
+      "y": 500.04,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2419": {
+      "slot_name": "T17Y53__R0_NAND_2",
+      "x": 479.26,
+      "y": 581.64,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2418": {
+      "slot_name": "T23Y37__R2_INV_0",
+      "x": 640.26,
+      "y": 413.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2445": {
+      "slot_name": "T35Y53__R2_NAND_2",
+      "x": 979.74,
+      "y": 587.08,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2444": {
+      "slot_name": "T35Y54__R2_INV_0",
+      "x": 971.46,
+      "y": 597.96,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2454": {
+      "slot_name": "T35Y53__R2_OR_0",
+      "x": 985.26,
+      "y": 587.08,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2453": {
+      "slot_name": "T31Y27__R0_NAND_4",
+      "x": 877.16,
+      "y": 298.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2452": {
+      "slot_name": "T30Y13__R1_NAND_0",
+      "x": 833.46,
+      "y": 149.16,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2451": {
+      "slot_name": "T29Y25__R2_OR_0",
+      "x": 819.66,
+      "y": 282.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2179": {
+      "slot_name": "T24Y22__R0_INV_0",
+      "x": 674.76,
+      "y": 244.36,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2123": {
+      "slot_name": "T18Y0__R0_NAND_4",
+      "x": 518.36,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2119": {
+      "slot_name": "T18Y0__R1_NAND_1",
+      "x": 504.56,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2125": {
+      "slot_name": "T18Y0__R0_NAND_3",
+      "x": 516.06,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2124": {
+      "slot_name": "T18Y0__R2_OR_0",
+      "x": 516.06,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2121": {
+      "slot_name": "T18Y0__R1_NAND_0",
+      "x": 502.26,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2120": {
+      "slot_name": "T17Y0__R2_OR_3",
+      "x": 495.36,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2115": {
+      "slot_name": "T18Y0__R2_INV_1",
+      "x": 504.1,
+      "y": 10.44,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2114": {
+      "slot_name": "T15Y45__R1_NAND_0",
+      "x": 419.46,
+      "y": 497.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2122": {
+      "slot_name": "T18Y0__R1_INV_0",
+      "x": 506.86,
+      "y": 7.72,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2113": {
+      "slot_name": "T7Y67__R0_INV_0",
+      "x": 205.56,
+      "y": 733.96,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2116": {
+      "slot_name": "T9Y78__R2_OR_0",
+      "x": 267.66,
+      "y": 859.08,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2117": {
+      "slot_name": "T12Y61__R3_NAND_3",
+      "x": 343.56,
+      "y": 676.84,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2118": {
+      "slot_name": "T12Y75__R2_INV_0",
+      "x": 336.66,
+      "y": 826.44,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2346": {
+      "slot_name": "T35Y15__R0_NAND_4",
+      "x": 987.56,
+      "y": 168.2,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2344": {
+      "slot_name": "T35Y22__R0_INV_0",
+      "x": 978.36,
+      "y": 244.36,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2347": {
+      "slot_name": "T35Y18__R2_OR_0",
+      "x": 985.26,
+      "y": 206.28,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2348": {
+      "slot_name": "T35Y38__R0_NAND_4",
+      "x": 987.56,
+      "y": 418.44,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2385": {
+      "slot_name": "T35Y22__R0_NAND_4",
+      "x": 987.56,
+      "y": 244.36,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2334": {
+      "slot_name": "T25Y25__R0_INV_0",
+      "x": 702.36,
+      "y": 277.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2336": {
+      "slot_name": "T24Y32__R0_NAND_3",
+      "x": 681.66,
+      "y": 353.16,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2337": {
+      "slot_name": "T26Y25__R2_OR_0",
+      "x": 736.86,
+      "y": 282.44,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2286": {
+      "slot_name": "T20Y19__R0_NAND_1",
+      "x": 559.76,
+      "y": 211.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2285": {
+      "slot_name": "T22Y20__R2_INV_0",
+      "x": 612.66,
+      "y": 228.04,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2296": {
+      "slot_name": "T24Y26__R2_OR_0",
+      "x": 681.66,
+      "y": 293.32,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2297": {
+      "slot_name": "T21Y32__R2_INV_0",
+      "x": 585.06,
+      "y": 358.6,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2389": {
+      "slot_name": "T35Y80__R2_OR_3",
+      "x": 992.16,
+      "y": 880.84,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2390": {
+      "slot_name": "T18Y70__R2_INV_1",
+      "x": 504.1,
+      "y": 772.04,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2388": {
+      "slot_name": "T35Y81__R0_NAND_4",
+      "x": 987.56,
+      "y": 886.28,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2386": {
+      "slot_name": "T35Y51__R2_OR_1",
+      "x": 987.56,
+      "y": 565.32,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2384": {
+      "slot_name": "T35Y45__R0_INV_0",
+      "x": 978.36,
+      "y": 494.6,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2387": {
+      "slot_name": "T35Y49__R0_NAND_3",
+      "x": 985.26,
+      "y": 538.12,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2467": {
+      "slot_name": "T35Y49__R2_OR_0",
+      "x": 985.26,
+      "y": 543.56,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2473": {
+      "slot_name": "T29Y67__R0_NAND_0",
+      "x": 805.86,
+      "y": 733.96,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2425": {
+      "slot_name": "T35Y44__R0_NAND_3",
+      "x": 985.26,
+      "y": 483.72,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2381": {
+      "slot_name": "T35Y39__R0_INV_0",
+      "x": 978.36,
+      "y": 429.32,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2468": {
+      "slot_name": "T35Y44__R2_NAND_2",
+      "x": 979.74,
+      "y": 489.16,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2429": {
+      "slot_name": "T35Y79__R2_OR_2",
+      "x": 989.86,
+      "y": 869.96,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2456": {
+      "slot_name": "T18Y75__R0_NAND_1",
+      "x": 504.56,
+      "y": 821.0,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2455": {
+      "slot_name": "T27Y64__R2_INV_0",
+      "x": 750.66,
+      "y": 706.76,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2427": {
+      "slot_name": "T35Y44__R0_OR_0",
+      "x": 989.86,
+      "y": 483.72,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2424": {
+      "slot_name": "T35Y47__R0_INV_0",
+      "x": 978.36,
+      "y": 516.36,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2426": {
+      "slot_name": "T35Y45__R2_NAND_2",
+      "x": 979.74,
+      "y": 500.04,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2428": {
+      "slot_name": "T35Y56__R0_NAND_4",
+      "x": 987.56,
+      "y": 614.28,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2136": {
+      "slot_name": "T17Y1__R0_INV_0",
+      "x": 481.56,
+      "y": 15.88,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2135": {
+      "slot_name": "T12Y27__R0_NAND_3",
+      "x": 350.46,
+      "y": 298.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2132": {
+      "slot_name": "T12Y27__R0_NAND_4",
+      "x": 352.76,
+      "y": 298.76,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2098": {
+      "slot_name": "T15Y14__R1_INV_0",
+      "x": 424.06,
+      "y": 160.04,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2131": {
+      "slot_name": "T15Y14__R0_NAND_4",
+      "x": 435.56,
+      "y": 157.32,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2130": {
+      "slot_name": "T8Y51__R2_INV_0",
+      "x": 226.26,
+      "y": 565.32,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2140": {
+      "slot_name": "T13Y26__R2_OR_0",
+      "x": 378.06,
+      "y": 293.32,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2141": {
+      "slot_name": "T14Y20__R0_NAND_3",
+      "x": 405.66,
+      "y": 222.6,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2142": {
+      "slot_name": "T16Y11__R0_INV_0",
+      "x": 453.96,
+      "y": 124.68,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2472": {
+      "slot_name": "T29Y67__R1_INV_0",
+      "x": 810.46,
+      "y": 736.68,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2260": {
+      "slot_name": "T17Y21__R2_OR_4",
+      "x": 497.66,
+      "y": 238.92,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2259": {
+      "slot_name": "T19Y29__R1_NAND_0",
+      "x": 529.86,
+      "y": 323.24,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2257": {
+      "slot_name": "T17Y24__R2_INV_0",
+      "x": 474.66,
+      "y": 271.56,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2261": {
+      "slot_name": "T8Y21__R0_OR_2",
+      "x": 249.26,
+      "y": 233.48,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$auto$insbuf.cc:97:execute$2481": {
+      "slot_name": "T18Y0__R0_BUF_0",
+      "x": 511.0,
+      "y": 5.0,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2376": {
+      "slot_name": "T29Y34__R2_OR_1",
+      "x": 821.96,
+      "y": 380.36,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2371": {
+      "slot_name": "T25Y17__R2_INV_0",
+      "x": 695.46,
+      "y": 195.4,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2377": {
+      "slot_name": "T29Y34__R0_INV_0",
+      "x": 812.76,
+      "y": 374.92,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2378": {
+      "slot_name": "T15Y42__R1_NAND_0",
+      "x": 419.46,
+      "y": 464.68,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2356": {
+      "slot_name": "T23Y48__R0_OR_0",
+      "x": 658.66,
+      "y": 527.24,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2354": {
+      "slot_name": "T29Y36__R0_INV_0",
+      "x": 812.76,
+      "y": 396.68,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$auto$insbuf.cc:97:execute$2484": {
+      "slot_name": "T18Y0__R3_BUF_0",
+      "x": 511.46,
+      "y": 13.16,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2338": {
+      "slot_name": "T26Y25__R0_INV_0",
+      "x": 729.96,
+      "y": 277.0,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2339": {
+      "slot_name": "T13Y32__R2_NAND_2",
+      "x": 372.54,
+      "y": 358.6,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2317": {
+      "slot_name": "T22Y41__R2_OR_3",
+      "x": 633.36,
+      "y": 456.52,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2314": {
+      "slot_name": "T29Y30__R2_INV_0",
+      "x": 805.86,
+      "y": 336.84,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2470": {
+      "slot_name": "T35Y51__R0_NAND_4",
+      "x": 987.56,
+      "y": 559.88,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2211": {
+      "slot_name": "T35Y65__R0_INV_0",
+      "x": 978.36,
+      "y": 712.2,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2471": {
+      "slot_name": "T32Y59__R2_OR_0",
+      "x": 902.46,
+      "y": 652.36,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2469": {
+      "slot_name": "T34Y51__R2_INV_0",
+      "x": 943.86,
+      "y": 565.32,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2232": {
+      "slot_name": "T25Y33__R0_NAND_3",
+      "x": 709.26,
+      "y": 364.04,
+      "cell_type": "sky130_fd_sc_hd__nand2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2233": {
+      "slot_name": "T25Y33__R0_OR_0",
+      "x": 713.86,
+      "y": 364.04,
+      "cell_type": "sky130_fd_sc_hd__or2_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2234": {
+      "slot_name": "T17Y27__R0_INV_0",
+      "x": 481.56,
+      "y": 298.76,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$abc$2096$auto$blifparse.cc:396:parse_blif$2230": {
+      "slot_name": "T22Y19__R0_INV_0",
+      "x": 619.56,
+      "y": 211.72,
+      "cell_type": "sky130_fd_sc_hd__clkinv_2"
+    },
+    "$auto$insbuf.cc:97:execute$2479": {
+      "slot_name": "T11Y89__R3_BUF_0",
+      "x": 318.26,
+      "y": 981.48,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2480": {
+      "slot_name": "T17Y0__R3_BUF_0",
+      "x": 483.86,
+      "y": 13.16,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2482": {
+      "slot_name": "T18Y1__R0_BUF_0",
+      "x": 511.0,
+      "y": 15.88,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    },
+    "$auto$insbuf.cc:97:execute$2485": {
+      "slot_name": "T18Y1__R3_BUF_0",
+      "x": 511.46,
+      "y": 24.04,
+      "cell_type": "sky130_fd_sc_hd__clkbuf_4"
+    }
+  },
+  "summary": {
+    "by_cell_type": {
+      "sky130_fd_sc_hd__clkbuf_4": 67,
+      "sky130_fd_sc_hd__clkinv_2": 68,
+      "sky130_fd_sc_hd__or2_2": 127,
+      "sky130_fd_sc_hd__dfbbp_1": 11,
+      "sky130_fd_sc_hd__nand2_2": 187,
+      "sky130_fd_sc_hd__conb_1": 3
+    },
+    "bounding_box": {
+      "min_x": 5.46,
+      "max_x": 994.46,
+      "min_y": 5.0,
+      "max_y": 981.48
+    }
+  }
+}
