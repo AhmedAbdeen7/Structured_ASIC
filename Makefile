@@ -44,6 +44,18 @@ FINAL_VERILOG = $(BUILD_DIR)/$(DESIGN)/$(DESIGN)_final.v
 FINAL_MAP = $(BUILD_DIR)/$(DESIGN)/$(DESIGN).map
 CTS_VISUALIZATION = $(BUILD_DIR)/$(DESIGN)/$(DESIGN)_cts_tree.png
 
+# Output files (Phase 4) - per design
+RENAMED_VERILOG = $(BUILD_DIR)/$(DESIGN)/$(DESIGN)_renamed.v
+DESIGN_SDC = $(BUILD_DIR)/$(DESIGN)/$(DESIGN).sdc
+
+# Output files (Phase 4/5 - Routing & STA) - per design
+FIXED_DEF = $(BUILD_DIR)/$(DESIGN)/$(DESIGN)_fixed.def
+ROUTED_DEF = $(BUILD_DIR)/$(DESIGN)/$(DESIGN)_routed.def
+SPEF_FILE = $(BUILD_DIR)/$(DESIGN)/$(DESIGN).spef
+SETUP_REPORT = $(BUILD_DIR)/$(DESIGN)/$(DESIGN)_setup.rpt
+HOLD_REPORT = $(BUILD_DIR)/$(DESIGN)/$(DESIGN)_hold.rpt
+CLOCK_SKEW_REPORT = $(BUILD_DIR)/$(DESIGN)/$(DESIGN)_clock_skew.rpt
+
 # Python interpreter
 PYTHON = python
 
@@ -59,7 +71,7 @@ all: all_phases
 	@echo "================================================================================"
 
 .PHONY: all_phases
-all_phases: phase1_all phase2_all phase3_all
+all_phases: phase1_all phase2_all phase3_all phase4_all phase_4_5_all
 	@echo ""
 	@echo "All phases complete for all designs!"
 
@@ -194,12 +206,13 @@ visualize_placement: $(DESIGN_JSON) | $(BUILD_DIR)/$(DESIGN)
 # ==============================================================================
 
 .PHONY: analyze-sa
-analyze-sa: $(DESIGN_JSON) $(FABRIC_YAML) $(FABRIC_CELLS_YAML) | $(BUILD_DIR)/$(DESIGN)
+analyze-sa: $(DESIGN_JSON) $(FABRIC_YAML) $(FABRIC_CELLS_YAML) run_sa_experiments.py plot_sa_experiments.py | $(BUILD_DIR)/$(DESIGN)
 	@echo ""
 	@echo "================================================================================"
 	@echo "SA ANALYSIS: Running experiments and exporting results for $(DESIGN)"
 	@echo "================================================================================"
-	$(PYTHON) export_sa_analysis.py $(DESIGN) --num-experiments 15 --min-sa-improvement 5
+	$(PYTHON) run_sa_experiments.py $(DESIGN) --num-experiments 15 --min-sa-improvement 5
+	$(PYTHON) plot_sa_experiments.py $(DESIGN)
 
 .PHONY: analyze-sa-all
 analyze-sa-all:
@@ -264,6 +277,128 @@ eco: $(DESIGN_JSON) $(FABRIC_YAML) $(FABRIC_CELLS_YAML) | $(BUILD_DIR)/$(DESIGN)
 	@echo ""
 	@echo "Generating CTS visualization..."
 	$(PYTHON) $(SRC_DIR)/visualize.py cts $(DESIGN)
+
+# ==============================================================================
+# Phase 4: Renaming & SDC Generation
+# ==============================================================================
+
+.PHONY: phase4_all
+phase4_all: rename_all sdc_all
+	@echo ""
+	@echo "================================================================================"
+	@echo "PHASE 4 COMPLETE - ALL DESIGNS RENAMED & SDC GENERATED"
+	@echo "================================================================================"
+
+.PHONY: rename_all
+rename_all: eco_all
+	@echo ""
+	@echo "================================================================================"
+	@echo "PHASE 4A: RENAMING VERILOG INSTANCES FOR ALL DESIGNS"
+	@echo "================================================================================"
+	@for design in $(DESIGNS); do \
+		echo ""; \
+		echo ">>> Renaming: $$design"; \
+		$(MAKE) rename DESIGN=$$design || exit 1; \
+	done
+
+.PHONY: rename
+rename: $(FINAL_VERILOG) $(FINAL_MAP) rename.py | $(BUILD_DIR)/$(DESIGN)
+	@echo ""
+	@echo "================================================================================"
+	@echo "RENAMING VERILOG INSTANCES: $(DESIGN)"
+	@echo "================================================================================"
+	$(PYTHON) rename.py $(DESIGN)
+
+.PHONY: sdc_all
+sdc_all: rename_all
+	@echo ""
+	@echo "================================================================================"
+	@echo "PHASE 4B: GENERATING SDC FILES FOR ALL DESIGNS"
+	@echo "================================================================================"
+	@for design in $(DESIGNS); do \
+		echo ""; \
+		echo ">>> Generating SDC: $$design"; \
+		$(MAKE) sdc DESIGN=$$design || exit 1; \
+	done
+
+.PHONY: sdc
+sdc: $(RENAMED_VERILOG) create_sdc.py | $(BUILD_DIR)/$(DESIGN)
+	@echo ""
+	@echo "================================================================================"
+	@echo "GENERATING SDC FILE: $(DESIGN)"
+	@echo "================================================================================"
+	$(PYTHON) create_sdc.py $(DESIGN)
+
+# ==============================================================================
+# Phase 4 & 5: Routing & STA
+# ==============================================================================
+
+.PHONY: phase_4_5_all
+phase_4_5_all: make_def_all route_all sta_all
+	@echo ""
+	@echo "================================================================================"
+	@echo "PHASE 4 & 5 COMPLETE - ALL DESIGNS ROUTED & STA PERFORMED"
+	@echo "================================================================================"
+
+.PHONY: make_def_all
+make_def_all: sdc_all
+	@echo ""
+	@echo "================================================================================"
+	@echo "PHASE 4A: GENERATING DEF FILES FOR ALL DESIGNS"
+	@echo "================================================================================"
+	@for design in $(DESIGNS); do \
+		echo ""; \
+		echo ">>> Generating DEF: $$design"; \
+		$(MAKE) make_def DESIGN=$$design || exit 1; \
+	done
+
+.PHONY: make_def
+make_def: $(FINAL_VERILOG) $(FINAL_MAP) make_def.py | $(BUILD_DIR)/$(DESIGN)
+	@echo ""
+	@echo "================================================================================"
+	@echo "GENERATING DEF FILE: $(DESIGN)"
+	@echo "================================================================================"
+	$(PYTHON) make_def.py $(DESIGN)
+
+.PHONY: route_all
+route_all: make_def_all
+	@echo ""
+	@echo "================================================================================"
+	@echo "PHASE 4B: ROUTING ALL DESIGNS"
+	@echo "================================================================================"
+	@for design in $(DESIGNS); do \
+		echo ""; \
+		echo ">>> Routing: $$design"; \
+		$(MAKE) route DESIGN=$$design || exit 1; \
+	done
+
+.PHONY: route
+route: $(FIXED_DEF) $(RENAMED_VERILOG) $(DESIGN_SDC) fabric/sky130_fd_sc_hd__tt_025C_1v80.lib route.tcl | $(BUILD_DIR)/$(DESIGN)
+	@echo ""
+	@echo "================================================================================"
+	@echo "ROUTING DESIGN: $(DESIGN)"
+	@echo "================================================================================"
+	DESIGN_NAME=$(DESIGN) openroad -metrics -no_init -tcl route.tcl
+
+.PHONY: sta_all
+sta_all: route_all
+	@echo ""
+	@echo "================================================================================"
+	@echo "PHASE 5: PERFORMING STA FOR ALL DESIGNS"
+	@echo "================================================================================"
+	@for design in $(DESIGNS); do \
+		echo ""; \
+		echo ">>> Performing STA: $$design"; \
+		$(MAKE) sta DESIGN=$$design || exit 1; \
+	done
+
+.PHONY: sta
+sta: $(ROUTED_DEF) $(RENAMED_VERILOG) $(SPEF_FILE) $(DESIGN_SDC) fabric/sky130_fd_sc_hd__tt_025C_1v80.lib sta.tcl | $(BUILD_DIR)/$(DESIGN)
+	@echo ""
+	@echo "================================================================================"
+	@echo "PERFORMING STA: $(DESIGN)"
+	@echo "================================================================================"
+	DESIGN_NAME=$(DESIGN) openroad -metrics -no_init -tcl sta.tcl
 
 # ==============================================================================
 # Directory Creation
